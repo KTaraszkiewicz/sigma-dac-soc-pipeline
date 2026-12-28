@@ -1,0 +1,37 @@
+title: Direct Linux Sudoers File Tampering Outside visudo
+id: c52d8b63-1e4f-4a97-9c3d-6f8a2b4e1d07
+status: test
+description: >
+  Detects direct modification of /etc/sudoers or drop-in files under
+  /etc/sudoers.d/ by processes other than /usr/sbin/visudo or /usr/bin/visudo,
+  as well as command lines injecting NOPASSWD: ALL privilege escalation entries.
+references:
+  - https://attack.mitre.org/techniques/T1548/003/
+  - https://www.sudo.ws/docs/man/visudo.man/
+author: Krzysztof Taraszkiewicz
+date: 2026-12-28
+modified: 2026-12-28
+tags:
+  - attack.privilege-escalation
+  - attack.t1548.003
+logsource:
+  product: linux
+  service: auditd
+detection:
+  selection_sudoers_path:
+    name|startswith:
+      - '/etc/sudoers'
+  selection_sudoers_cmd:
+    proctitle|contains:
+      - '/etc/sudoers'
+  selection_nopasswd:
+    proctitle|re: '(?i)NOPASSWD\s*:\s*ALL'
+  filter_visudo_exe:
+    exe:
+      - '/usr/sbin/visudo'
+      - '/usr/bin/visudo'
+  condition: (selection_sudoers_path or selection_sudoers_cmd or selection_nopasswd) and not filter_visudo_exe
+falsepositives:
+  - Automated infrastructure provisioning tools deploying validated sudoers drop-ins
+  - Package installation scripts configuring restricted service account rules
+level: critical

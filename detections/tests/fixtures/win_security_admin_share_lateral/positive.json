@@ -1,0 +1,35 @@
+[
+  {
+    "EventID": 5145,
+    "SubjectUserName": "j.kowalski",
+    "SubjectDomainName": "CORP",
+    "ShareName": "\\\\*\\ADMIN$",
+    "RelativeTargetName": "PSEXESVC.exe",
+    "IpAddress": "10.0.20.44",
+    "AccessMask": "0x12019f",
+    "ProcessName": "System",
+    "Channel": "Security"
+  },
+  {
+    "EventID": 5140,
+    "SubjectUserName": "svc_deploy",
+    "SubjectDomainName": "CORP",
+    "ShareName": "\\\\*\\C$",
+    "RelativeTargetName": "Windows\\Temp\\stage_payload.ps1",
+    "IpAddress": "10.0.30.15",
+    "AccessMask": "0x12019f",
+    "ProcessName": "System",
+    "Channel": "Security"
+  },
+  {
+    "EventID": 5145,
+    "SubjectUserName": "admin_lat",
+    "SubjectDomainName": "CORP",
+    "ShareName": "\\\\*\\IPC$",
+    "RelativeTargetName": "svc_runner.bat",
+    "IpAddress": "198.51.100.22",
+    "AccessMask": "0x2",
+    "ProcessName": "System",
+    "Channel": "Security"
+  }
+]

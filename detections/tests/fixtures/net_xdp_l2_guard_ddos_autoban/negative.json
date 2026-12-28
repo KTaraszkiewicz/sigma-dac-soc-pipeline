@@ -1,0 +1,95 @@
+[
+  {
+    "@timestamp": "2026-12-28T20:16:00Z",
+    "ecs": {
+      "version": "8.11.0"
+    },
+    "event": {
+      "kind": "alert",
+      "action": "xdp_drop"
+    },
+    "source": {
+      "ip": "10.0.10.25",
+      "port": 51200
+    },
+    "destination": {
+      "ip": "10.0.0.10",
+      "port": 443
+    },
+    "network": {
+      "transport": "tcp"
+    },
+    "threat": {
+      "framework": "MITRE ATT&CK",
+      "technique": {
+        "id": "T1498"
+      }
+    },
+    "xdp": {
+      "event_type": "MANUAL_DROP",
+      "pps_estimate": 1800
+    }
+  },
+  {
+    "@timestamp": "2026-12-28T20:17:00Z",
+    "ecs": {
+      "version": "8.11.0"
+    },
+    "event": {
+      "kind": "alert",
+      "action": "xdp_drop"
+    },
+    "source": {
+      "ip": "203.0.113.88",
+      "port": 49122
+    },
+    "destination": {
+      "ip": "10.0.0.10",
+      "port": 80
+    },
+    "network": {
+      "transport": "tcp"
+    },
+    "threat": {
+      "framework": "MITRE ATT&CK",
+      "technique": {
+        "id": "T1498"
+      }
+    },
+    "xdp": {
+      "event_type": "AUTO_BAN",
+      "pps_estimate": 450
+    }
+  },
+  {
+    "@timestamp": "2026-12-28T20:18:00Z",
+    "ecs": {
+      "version": "8.11.0"
+    },
+    "event": {
+      "kind": "event",
+      "action": "xdp_pass"
+    },
+    "source": {
+      "ip": "10.0.5.12",
+      "port": 54321
+    },
+    "destination": {
+      "ip": "10.0.0.10",
+      "port": 443
+    },
+    "network": {
+      "transport": "tcp"
+    },
+    "threat": {
+      "framework": "MITRE ATT&CK",
+      "technique": {
+        "id": "T1498"
+      }
+    },
+    "xdp": {
+      "event_type": "PASS",
+      "pps_estimate": 1200
+    }
+  }
+]

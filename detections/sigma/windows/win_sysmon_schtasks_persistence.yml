@@ -1,0 +1,41 @@
+title: Scheduled Task Persistence via Suspicious Staging Path
+id: 9c18f4a2-7d63-4e55-b0a1-2c8e5f4d3a03
+status: test
+description: >
+  Detects creation of Windows scheduled tasks via schtasks.exe pointing to
+  user-writable staging paths or script interpreters commonly abused for
+  persistence while filtering out known OS maintenance binaries.
+references:
+  - https://attack.mitre.org/techniques/T1053/005/
+  - https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/schtasks-create
+author: Krzysztof Taraszkiewicz
+date: 2026-12-28
+modified: 2026-12-28
+tags:
+  - attack.persistence
+  - attack.t1053.005
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_img:
+    - Image|endswith: '\schtasks.exe'
+    - OriginalFileName: 'schtasks.exe'
+  selection_create:
+    CommandLine|re: '(?i)(?:^|\s)[/-]create(?:\s|$)'
+  selection_suspicious_target:
+    CommandLine|contains:
+      - '\Users\Public\'
+      - '\AppData\'
+      - '\Temp\'
+      - 'powershell'
+      - 'cmd.exe'
+      - 'mshta'
+      - 'rundll32'
+  filter_os_maintenance:
+    CommandLine|re: '(?i)(?:^|\s)[/-]tr\s+["'']?C:\\Windows\\System32\\(?:cleanmgr|defrag|CompatTelRunner|UsoClient)\.exe(?:\s|["'']|$)'
+  condition: selection_img and selection_create and selection_suspicious_target and not filter_os_maintenance
+falsepositives:
+  - Software installers creating update tasks executing helpers under AppData
+  - Authorized administrative automation scripts running PowerShell via Task Scheduler
+level: high

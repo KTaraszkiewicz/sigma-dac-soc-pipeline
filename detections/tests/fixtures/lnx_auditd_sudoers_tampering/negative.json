@@ -1,0 +1,53 @@
+[
+  {
+    "type": "PATH",
+    "exe": "/usr/sbin/visudo",
+    "comm": "visudo",
+    "proctitle": "visudo -f /etc/sudoers.d/20-dba",
+    "cmdline": "visudo -f /etc/sudoers.d/20-dba",
+    "a0": "visudo",
+    "a1": "-f",
+    "a2": "/etc/sudoers.d/20-dba",
+    "name": "/etc/sudoers.d/20-dba",
+    "key": "sudoers_tamper",
+    "uid": 0,
+    "euid": 0,
+    "auid": 1000,
+    "syscall": "openat",
+    "tty": "pts0"
+  },
+  {
+    "type": "EXECVE",
+    "exe": "/usr/bin/visudo",
+    "comm": "visudo",
+    "proctitle": "/usr/bin/visudo -c -f /etc/sudoers",
+    "cmdline": "/usr/bin/visudo -c -f /etc/sudoers",
+    "a0": "/usr/bin/visudo",
+    "a1": "-c",
+    "a2": "-f",
+    "name": "/etc/sudoers",
+    "key": "sudoers_tamper",
+    "uid": 0,
+    "euid": 0,
+    "auid": 1000,
+    "syscall": "execve",
+    "tty": "pts0"
+  },
+  {
+    "type": "EXECVE",
+    "exe": "/usr/bin/ls",
+    "comm": "ls",
+    "proctitle": "ls -la /etc/ssh/sshd_config.d/",
+    "cmdline": "ls -la /etc/ssh/sshd_config.d/",
+    "a0": "ls",
+    "a1": "-la",
+    "a2": "/etc/ssh/sshd_config.d/",
+    "name": "/etc/ssh/sshd_config.d/",
+    "key": "config_read",
+    "uid": 1000,
+    "euid": 1000,
+    "auid": 1000,
+    "syscall": "execve",
+    "tty": "pts0"
+  }
+]

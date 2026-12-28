@@ -1,0 +1,53 @@
+[
+  {
+    "type": "PATH",
+    "exe": "/usr/bin/tee",
+    "comm": "tee",
+    "proctitle": "tee -a /etc/sudoers.d/99-ops",
+    "cmdline": "tee -a /etc/sudoers.d/99-ops",
+    "a0": "tee",
+    "a1": "-a",
+    "a2": "/etc/sudoers.d/99-ops",
+    "name": "/etc/sudoers.d/99-ops",
+    "key": "sudoers_tamper",
+    "uid": 0,
+    "euid": 0,
+    "auid": 1002,
+    "syscall": "openat",
+    "tty": "pts1"
+  },
+  {
+    "type": "EXECVE",
+    "exe": "/usr/bin/bash",
+    "comm": "bash",
+    "proctitle": "bash -c echo 'svc ALL=(ALL) NOPASSWD: ALL' >> /etc/sudoers",
+    "cmdline": "bash -c echo 'svc ALL=(ALL) NOPASSWD: ALL' >> /etc/sudoers",
+    "a0": "bash",
+    "a1": "-c",
+    "a2": "echo 'svc ALL=(ALL) NOPASSWD: ALL' >> /etc/sudoers",
+    "name": "/etc/sudoers",
+    "key": "sudoers_tamper",
+    "uid": 0,
+    "euid": 0,
+    "auid": 1002,
+    "syscall": "execve",
+    "tty": "pts1"
+  },
+  {
+    "type": "EXECVE",
+    "exe": "/usr/bin/python3",
+    "comm": "python3",
+    "proctitle": "python3 -c open('/etc/sudoers.d/p','w').write('web ALL=(ALL) NOPASSWD:ALL')",
+    "cmdline": "python3 -c open('/etc/sudoers.d/p','w').write('web ALL=(ALL) NOPASSWD:ALL')",
+    "a0": "python3",
+    "a1": "-c",
+    "a2": "open('/etc/sudoers.d/p','w').write('web ALL=(ALL) NOPASSWD:ALL')",
+    "name": "/etc/sudoers.d/p",
+    "key": "sudoers_tamper",
+    "uid": 0,
+    "euid": 0,
+    "auid": 33,
+    "syscall": "execve",
+    "tty": "none"
+  }
+]

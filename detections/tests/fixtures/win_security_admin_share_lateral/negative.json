@@ -1,0 +1,35 @@
+[
+  {
+    "EventID": 5145,
+    "SubjectUserName": "svc_backup",
+    "SubjectDomainName": "CORP",
+    "ShareName": "\\\\*\\C$",
+    "RelativeTargetName": "ProgramData\\BackupAgent\\agent.exe",
+    "IpAddress": "10.0.10.5",
+    "AccessMask": "0x120089",
+    "ProcessName": "System",
+    "Channel": "Security"
+  },
+  {
+    "EventID": 5145,
+    "SubjectUserName": "j.kowalski",
+    "SubjectDomainName": "CORP",
+    "ShareName": "\\\\*\\ADMIN$",
+    "RelativeTargetName": "PSEXESVC.exe",
+    "IpAddress": "127.0.0.1",
+    "AccessMask": "0x12019f",
+    "ProcessName": "System",
+    "Channel": "Security"
+  },
+  {
+    "EventID": 5140,
+    "SubjectUserName": "m.nowak",
+    "SubjectDomainName": "CORP",
+    "ShareName": "\\\\*\\Documents$",
+    "RelativeTargetName": "report_q4.xlsx",
+    "IpAddress": "10.0.20.88",
+    "AccessMask": "0x120089",
+    "ProcessName": "System",
+    "Channel": "Security"
+  }
+]

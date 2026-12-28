@@ -1,0 +1,41 @@
+title: Linux Interactive Reverse Shell Execution
+id: 1e9f3a75-8c2d-4b64-a0e5-5d7c9b2f8a08
+status: test
+description: >
+  Detects common Linux reverse shell primitives including /dev/tcp or /dev/udp
+  redirection, netcat/ncat -e execution, mkfifo named-pipe shells, Python
+  pty.spawn shells, and socat exec/system redirections while excluding benign
+  port probes such as nc -zv and pytest invocations.
+references:
+  - https://attack.mitre.org/techniques/T1059/004/
+  - https://gtfobins.github.io/
+author: Krzysztof Taraszkiewicz
+date: 2026-12-28
+modified: 2026-12-28
+tags:
+  - attack.execution
+  - attack.t1059.004
+logsource:
+  product: linux
+  service: auditd
+detection:
+  selection_dev_sock:
+    proctitle|contains:
+      - '/dev/tcp/'
+      - '/dev/udp/'
+  selection_nc_exec:
+    proctitle|re: '(?i)(?:^|\s)(?:nc|ncat|netcat)\s+(?:.*\s)?-[a-z]*e(?:\s|$)'
+  selection_mkfifo:
+    proctitle|contains|all:
+      - 'mkfifo'
+      - 'sh'
+  selection_pty_spawn:
+    proctitle|contains:
+      - 'pty.spawn'
+  selection_socat_exec:
+    proctitle|re: '(?i)(?:^|\s)socat\s+.*(?:exec:|system:)'
+  condition: 1 of selection_*
+falsepositives:
+  - Authorized red-team exercises or penetration tests
+  - Developer debugging sessions intentionally launching interactive socat relays
+level: critical

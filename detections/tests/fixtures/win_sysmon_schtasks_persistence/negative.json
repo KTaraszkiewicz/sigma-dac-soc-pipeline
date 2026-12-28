@@ -1,0 +1,38 @@
+[
+  {
+    "Image": "C:\\Windows\\System32\\schtasks.exe",
+    "OriginalFileName": "schtasks.exe",
+    "CommandLine": "schtasks /query /fo TABLE /v",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "ParentCommandLine": "cmd.exe",
+    "User": "CORP\\ops_admin",
+    "IntegrityLevel": "High",
+    "Hashes": "SHA256=8888888888888888888888888888888888888888888888888888888888888888",
+    "CurrentDirectory": "C:\\Windows\\System32\\",
+    "LogonId": "0x601"
+  },
+  {
+    "Image": "C:\\Windows\\System32\\schtasks.exe",
+    "OriginalFileName": "schtasks.exe",
+    "CommandLine": "schtasks /create /tn \"DiskCleanupDaily\" /tr \"C:\\Windows\\System32\\cleanmgr.exe /autoclean\" /sc daily",
+    "ParentImage": "C:\\Windows\\System32\\services.exe",
+    "ParentCommandLine": "services.exe",
+    "User": "NT AUTHORITY\\SYSTEM",
+    "IntegrityLevel": "System",
+    "Hashes": "SHA256=9999999999999999999999999999999999999999999999999999999999999999",
+    "CurrentDirectory": "C:\\Windows\\System32\\",
+    "LogonId": "0x3e7"
+  },
+  {
+    "Image": "C:\\Windows\\System32\\schtasks.exe",
+    "OriginalFileName": "schtasks.exe",
+    "CommandLine": "schtasks /delete /tn \"OldBackupJob\" /f",
+    "ParentImage": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "ParentCommandLine": "powershell.exe",
+    "User": "CORP\\ops_admin",
+    "IntegrityLevel": "High",
+    "Hashes": "SHA256=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "CurrentDirectory": "C:\\Windows\\System32\\",
+    "LogonId": "0x602"
+  }
+]

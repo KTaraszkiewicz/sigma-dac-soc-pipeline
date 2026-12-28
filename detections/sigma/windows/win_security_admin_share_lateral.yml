@@ -1,0 +1,47 @@
+title: Suspicious Remote Access to Windows Administrative Shares
+id: 3f7b2d18-4c9e-4a62-91d4-8e2a6c5b7d04
+status: test
+description: >
+  Detects remote SMB access (Security Event ID 5140 or 5145) to administrative
+  shares (ADMIN$, C$, IPC$) targeting executable or service-deployment artifacts
+  from non-loopback source addresses, excluding dedicated backup accounts.
+references:
+  - https://attack.mitre.org/techniques/T1021/002/
+  - https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-5145
+author: Krzysztof Taraszkiewicz
+date: 2026-12-28
+modified: 2026-12-28
+tags:
+  - attack.lateral-movement
+  - attack.t1021.002
+logsource:
+  product: windows
+  service: security
+detection:
+  selection_event:
+    EventID:
+      - 5140
+      - 5145
+    ShareName|endswith:
+      - '\ADMIN$'
+      - '\C$'
+      - '\IPC$'
+    RelativeTargetName|contains:
+      - 'PSEXESVC'
+      - '.exe'
+      - '.bat'
+      - '.ps1'
+  filter_loopback:
+    IpAddress:
+      - '127.0.0.1'
+      - '::1'
+      - '-'
+  filter_backup_accounts:
+    SubjectUserName|endswith:
+      - 'svc_backup'
+      - 'svc-backup'
+  condition: selection_event and not filter_loopback and not filter_backup_accounts
+falsepositives:
+  - Enterprise patch management or SCCM/MECM software distribution over ADMIN$
+  - Remote IT helpdesk troubleshooting using signed administrative tools
+level: high

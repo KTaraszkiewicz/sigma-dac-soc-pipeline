@@ -1,0 +1,36 @@
+[
+  {
+    "type": "EXECVE",
+    "exe": "/usr/bin/crontab",
+    "comm": "crontab",
+    "proctitle": "crontab -l",
+    "cmdline": "crontab -l",
+    "a0": "crontab",
+    "a1": "-l",
+    "a2": "",
+    "name": "",
+    "key": "cron_read",
+    "uid": 1000,
+    "euid": 1000,
+    "auid": 1000,
+    "syscall": "execve",
+    "tty": "pts0"
+  },
+  {
+    "type": "PATH",
+    "exe": "/usr/bin/dpkg",
+    "comm": "dpkg",
+    "proctitle": "/usr/bin/dpkg --status-fd 10 --unpack /var/cache/apt/archives/logrotate.deb",
+    "cmdline": "/usr/bin/dpkg --status-fd 10 --unpack /var/cache/apt/archives/logrotate.deb",
+    "a0": "/usr/bin/dpkg",
+    "a1": "--unpack",
+    "a2": "/var/cache/apt/archives/logrotate.deb",
+    "name": "/etc/cron.d/logrotate",
+    "key": "cron_persistence",
+    "uid": 0,
+    "euid": 0,
+    "auid": 1000,
+    "syscall": "openat",
+    "tty": "pts0"
+  }
+]

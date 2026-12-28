@@ -1,0 +1,38 @@
+title: LSASS Memory Access with Credential Dumping Rights
+id: 6d9a3e54-8b2f-4c1d-9a7e-3f5b1c8d2a01
+status: test
+description: >
+  Detects processes opening a handle to lsass.exe with access masks commonly
+  used for credential dumping (e.g., Mimikatz, procdump, comsvcs.dll MiniDump).
+  Excludes exact Windows system binary paths to avoid loose substring bypasses.
+references:
+  - https://attack.mitre.org/techniques/T1003/001/
+  - https://learn.microsoft.com/en-us/windows/win32/procthread/process-security-and-access-rights
+author: Krzysztof Taraszkiewicz
+date: 2026-12-28
+modified: 2026-12-28
+tags:
+  - attack.credential-access
+  - attack.t1003.001
+logsource:
+  category: process_access
+  product: windows
+detection:
+  selection:
+    TargetImage|endswith: '\lsass.exe'
+    GrantedAccess:
+      - '0x1010'
+      - '0x1410'
+      - '0x1438'
+      - '0x143a'
+      - '0x1fffff'
+  filter_exact_system_binaries:
+    SourceImage:
+      - 'C:\Windows\System32\csrss.exe'
+      - 'C:\Windows\System32\wininit.exe'
+      - 'C:\Windows\System32\lsass.exe'
+  condition: selection and not filter_exact_system_binaries
+falsepositives:
+  - Endpoint Detection and Response (EDR) sensors or antivirus scanners inspecting LSASS
+  - Authorized crash-dump diagnostics during approved incident response
+level: critical

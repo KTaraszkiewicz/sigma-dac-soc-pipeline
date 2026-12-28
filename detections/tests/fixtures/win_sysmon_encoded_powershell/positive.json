@@ -1,0 +1,38 @@
+[
+  {
+    "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "OriginalFileName": "PowerShell.EXE",
+    "CommandLine": "powershell.exe -NoProfile -NonInteractive -EncodedCommand VwByAGkAdABlAC0ASABvAHMAdAAgACcAdABlAHMAdAAnAA==",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "ParentCommandLine": "cmd.exe /c run.bat",
+    "User": "CORP\\m.nowak",
+    "IntegrityLevel": "Medium",
+    "Hashes": "SHA256=275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f",
+    "CurrentDirectory": "C:\\Users\\m.nowak\\",
+    "LogonId": "0x3e4a1"
+  },
+  {
+    "Image": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
+    "OriginalFileName": "pwsh.dll",
+    "CommandLine": "pwsh.exe -eNc SQBuAHYAbwBrAGUALQBXAGUAYgBSAGUAcQB1AGUAcwB0AA==",
+    "ParentImage": "C:\\Windows\\System32\\wscript.exe",
+    "ParentCommandLine": "wscript.exe C:\\Users\\Public\\update.vbs",
+    "User": "CORP\\m.nowak",
+    "IntegrityLevel": "Medium",
+    "Hashes": "SHA256=0000000000000000000000000000000000000000000000000000000000000000",
+    "CurrentDirectory": "C:\\Users\\Public\\",
+    "LogonId": "0x3e4b2"
+  },
+  {
+    "Image": "C:\\Users\\Public\\renamed_ps.exe",
+    "OriginalFileName": "PowerShell.EXE",
+    "CommandLine": "renamed_ps.exe -e JABjAGwAaQBlAG4AdAAgAD0AIABuAGUAdwAtAG8AYgBqAGUAYwB0AA==",
+    "ParentImage": "C:\\Windows\\explorer.exe",
+    "ParentCommandLine": "C:\\Windows\\Explorer.EXE",
+    "User": "CORP\\a.zielinska",
+    "IntegrityLevel": "Medium",
+    "Hashes": "SHA256=1111111111111111111111111111111111111111111111111111111111111111",
+    "CurrentDirectory": "C:\\Users\\Public\\",
+    "LogonId": "0x3e4c3"
+  }
+]

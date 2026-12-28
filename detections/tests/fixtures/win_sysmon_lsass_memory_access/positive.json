@@ -1,0 +1,26 @@
+[
+  {
+    "SourceImage": "C:\\Users\\Public\\tools\\procdump64.exe",
+    "TargetImage": "C:\\Windows\\System32\\lsass.exe",
+    "GrantedAccess": "0x1010",
+    "CallTrace": "C:\\Windows\\SYSTEM32\\ntdll.dll+9d4e4|C:\\Windows\\System32\\KERNELBASE.dll+2c11a|C:\\Users\\Public\\tools\\procdump64.exe+42f1",
+    "SourceUser": "CORP\\j.kowalski",
+    "TargetUser": "NT AUTHORITY\\SYSTEM"
+  },
+  {
+    "SourceImage": "C:\\Temp\\csrss.exe",
+    "TargetImage": "C:\\Windows\\System32\\lsass.exe",
+    "GrantedAccess": "0x143a",
+    "CallTrace": "C:\\Windows\\SYSTEM32\\ntdll.dll+9d4e4|C:\\Temp\\csrss.exe+1a20",
+    "SourceUser": "CORP\\svc_app",
+    "TargetUser": "NT AUTHORITY\\SYSTEM"
+  },
+  {
+    "SourceImage": "C:\\Windows\\System32\\rundll32.exe",
+    "TargetImage": "C:\\Windows\\System32\\lsass.exe",
+    "GrantedAccess": "0x1fffff",
+    "CallTrace": "C:\\Windows\\SYSTEM32\\ntdll.dll+9d4e4|C:\\Windows\\System32\\comsvcs.dll+2b910",
+    "SourceUser": "CORP\\admin_temp",
+    "TargetUser": "NT AUTHORITY\\SYSTEM"
+  }
+]

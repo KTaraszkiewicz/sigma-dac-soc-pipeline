@@ -1,0 +1,29 @@
+title: XDP-L2-Guard High-Rate DDoS Auto-Ban Alert
+id: 4b6e1d92-3a7c-4f18-b5d2-9e4f7a1c6b09
+status: test
+description: >
+  Consumes Elastic Common Schema (ECS 8.11.0) alerts emitted by XDP-L2-Guard-v2
+  and triggers on kernel-level AUTO_BAN packet drops at or above 1000 packets
+  per second, ignoring manual drops and sub-threshold traffic noise.
+references:
+  - https://attack.mitre.org/techniques/T1498/
+  - https://www.elastic.co/guide/en/ecs/8.11/index.html
+author: Krzysztof Taraszkiewicz
+date: 2026-12-28
+modified: 2026-12-28
+tags:
+  - attack.impact
+  - attack.t1498
+logsource:
+  category: network_connection
+  product: xdp_l2_guard
+detection:
+  selection:
+    event.action: 'xdp_drop'
+    xdp.event_type: 'AUTO_BAN'
+    xdp.pps_estimate|gte: 1000
+  condition: selection
+falsepositives:
+  - Legitimate high-rate load-testing traffic hitting protected lab endpoints
+  - Misconfigured health probes or bursty telemetry collectors exceeding the PPS cap
+level: high

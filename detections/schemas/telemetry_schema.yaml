@@ -1,0 +1,90 @@
+schema_version: "1.0.0"
+description: >
+  Authoritative telemetry field schema for sigma-dac-soc-pipeline.
+  Any Sigma detection referencing a field outside its mapped logsource
+  triggers a deterministic schema drift failure in CI.
+
+logsources:
+  windows/process_creation:
+    category: process_creation
+    product: windows
+    source_system: "Sysmon Event ID 1 (Microsoft-Windows-Sysmon/Operational)"
+    allowed_fields:
+      Image: string
+      OriginalFileName: string
+      CommandLine: string
+      ParentImage: string
+      ParentCommandLine: string
+      User: string
+      IntegrityLevel: string
+      Hashes: string
+      CurrentDirectory: string
+      LogonId: string
+
+  windows/process_access:
+    category: process_access
+    product: windows
+    source_system: "Sysmon Event ID 10 (Microsoft-Windows-Sysmon/Operational)"
+    allowed_fields:
+      SourceImage: string
+      TargetImage: string
+      GrantedAccess: string
+      CallTrace: string
+      SourceUser: string
+      TargetUser: string
+
+  windows/security:
+    product: windows
+    service: security
+    source_system: "Windows Security Event Log"
+    allowed_fields:
+      EventID: integer
+      SubjectUserName: string
+      SubjectDomainName: string
+      ShareName: string
+      RelativeTargetName: string
+      IpAddress: string
+      AccessMask: string
+      ProcessName: string
+      Channel: string
+
+  linux/auditd:
+    product: linux
+    service: auditd
+    source_system: "Linux Audit Subsystem (auditd)"
+    allowed_fields:
+      type: string
+      exe: string
+      comm: string
+      proctitle: string
+      cmdline: string
+      a0: string
+      a1: string
+      a2: string
+      name: string
+      key: string
+      uid: integer
+      euid: integer
+      auid: integer
+      syscall: string
+      tty: string
+
+  network/xdp_l2_guard:
+    category: network_connection
+    product: xdp_l2_guard
+    source_system: "XDP-L2-Guard-v2 ECS 8.11.0 Exporter"
+    ecs_version: "8.11.0"
+    allowed_fields:
+      "@timestamp": datetime
+      ecs.version: string
+      event.kind: string
+      event.action: string
+      source.ip: ip
+      source.port: integer
+      destination.ip: ip
+      destination.port: integer
+      network.transport: string
+      threat.framework: string
+      threat.technique.id: string
+      xdp.event_type: string
+      xdp.pps_estimate: integer

@@ -1,0 +1,53 @@
+[
+  {
+    "type": "EXECVE",
+    "exe": "/usr/bin/nc",
+    "comm": "nc",
+    "proctitle": "nc -zv 10.0.0.10 9200",
+    "cmdline": "nc -zv 10.0.0.10 9200",
+    "a0": "nc",
+    "a1": "-zv",
+    "a2": "10.0.0.10",
+    "name": "",
+    "key": "exec_monitor",
+    "uid": 1000,
+    "euid": 1000,
+    "auid": 1000,
+    "syscall": "execve",
+    "tty": "pts0"
+  },
+  {
+    "type": "EXECVE",
+    "exe": "/usr/bin/python3",
+    "comm": "python3",
+    "proctitle": "python3 -m pytest tests/ -q",
+    "cmdline": "python3 -m pytest tests/ -q",
+    "a0": "python3",
+    "a1": "-m",
+    "a2": "pytest",
+    "name": "",
+    "key": "exec_monitor",
+    "uid": 1000,
+    "euid": 1000,
+    "auid": 1000,
+    "syscall": "execve",
+    "tty": "pts0"
+  },
+  {
+    "type": "EXECVE",
+    "exe": "/usr/bin/socat",
+    "comm": "socat",
+    "proctitle": "socat TCP-LISTEN:8080,fork TCP:10.0.0.15:8080",
+    "cmdline": "socat TCP-LISTEN:8080,fork TCP:10.0.0.15:8080",
+    "a0": "socat",
+    "a1": "TCP-LISTEN:8080,fork",
+    "a2": "TCP:10.0.0.15:8080",
+    "name": "",
+    "key": "exec_monitor",
+    "uid": 1000,
+    "euid": 1000,
+    "auid": 1000,
+    "syscall": "execve",
+    "tty": "pts0"
+  }
+]

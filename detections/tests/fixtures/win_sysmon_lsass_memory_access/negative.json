@@ -1,0 +1,26 @@
+[
+  {
+    "SourceImage": "C:\\Windows\\System32\\csrss.exe",
+    "TargetImage": "C:\\Windows\\System32\\lsass.exe",
+    "GrantedAccess": "0x1010",
+    "CallTrace": "C:\\Windows\\SYSTEM32\\ntdll.dll+9d4e4|C:\\Windows\\System32\\CSRSRV.dll+108f",
+    "SourceUser": "NT AUTHORITY\\SYSTEM",
+    "TargetUser": "NT AUTHORITY\\SYSTEM"
+  },
+  {
+    "SourceImage": "C:\\Windows\\System32\\wininit.exe",
+    "TargetImage": "C:\\Windows\\System32\\lsass.exe",
+    "GrantedAccess": "0x1fffff",
+    "CallTrace": "C:\\Windows\\SYSTEM32\\ntdll.dll+9d4e4|C:\\Windows\\System32\\wininit.exe+3120",
+    "SourceUser": "NT AUTHORITY\\SYSTEM",
+    "TargetUser": "NT AUTHORITY\\SYSTEM"
+  },
+  {
+    "SourceImage": "C:\\Program Files\\Monitoring\\sysagent.exe",
+    "TargetImage": "C:\\Windows\\System32\\lsass.exe",
+    "GrantedAccess": "0x1000",
+    "CallTrace": "C:\\Windows\\SYSTEM32\\ntdll.dll+9d4e4|C:\\Program Files\\Monitoring\\sysagent.exe+800",
+    "SourceUser": "NT AUTHORITY\\SYSTEM",
+    "TargetUser": "NT AUTHORITY\\SYSTEM"
+  }
+]

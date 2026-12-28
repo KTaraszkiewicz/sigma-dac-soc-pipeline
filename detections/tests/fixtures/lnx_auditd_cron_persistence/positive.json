@@ -1,0 +1,53 @@
+[
+  {
+    "type": "PATH",
+    "exe": "/usr/bin/tee",
+    "comm": "tee",
+    "proctitle": "tee /etc/cron.d/telemetry-sync",
+    "cmdline": "tee /etc/cron.d/telemetry-sync",
+    "a0": "tee",
+    "a1": "/etc/cron.d/telemetry-sync",
+    "a2": "",
+    "name": "/etc/cron.d/telemetry-sync",
+    "key": "cron_persistence",
+    "uid": 0,
+    "euid": 0,
+    "auid": 1001,
+    "syscall": "openat",
+    "tty": "pts0"
+  },
+  {
+    "type": "EXECVE",
+    "exe": "/usr/bin/crontab",
+    "comm": "crontab",
+    "proctitle": "crontab /tmp/backdoor.cron",
+    "cmdline": "crontab /tmp/backdoor.cron",
+    "a0": "crontab",
+    "a1": "/tmp/backdoor.cron",
+    "a2": "",
+    "name": "/tmp/backdoor.cron",
+    "key": "cron_persistence",
+    "uid": 1000,
+    "euid": 0,
+    "auid": 1000,
+    "syscall": "execve",
+    "tty": "pts1"
+  },
+  {
+    "type": "EXECVE",
+    "exe": "/usr/bin/crontab",
+    "comm": "crontab",
+    "proctitle": "crontab -e",
+    "cmdline": "crontab -e",
+    "a0": "crontab",
+    "a1": "-e",
+    "a2": "",
+    "name": "/var/spool/cron/crontabs/web",
+    "key": "cron_persistence",
+    "uid": 33,
+    "euid": 0,
+    "auid": 33,
+    "syscall": "execve",
+    "tty": "none"
+  }
+]

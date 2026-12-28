@@ -1,0 +1,26 @@
+[
+  {
+    "Image": "C:\\Windows\\System32\\wevtutil.exe",
+    "OriginalFileName": "wevtutil.exe",
+    "CommandLine": "wevtutil qe Security /c:10 /f:text",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "ParentCommandLine": "cmd.exe",
+    "User": "CORP\\soc_collector",
+    "IntegrityLevel": "Medium",
+    "Hashes": "SHA256=eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "CurrentDirectory": "C:\\ProgramData\\Collector\\",
+    "LogonId": "0x710"
+  },
+  {
+    "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "OriginalFileName": "PowerShell.EXE",
+    "CommandLine": "powershell.exe -Command \"Get-EventLog -LogName Security -Newest 20\"",
+    "ParentImage": "C:\\Windows\\explorer.exe",
+    "ParentCommandLine": "explorer.exe",
+    "User": "CORP\\ops_admin",
+    "IntegrityLevel": "High",
+    "Hashes": "SHA256=ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "CurrentDirectory": "C:\\Users\\ops_admin\\",
+    "LogonId": "0x711"
+  }
+]

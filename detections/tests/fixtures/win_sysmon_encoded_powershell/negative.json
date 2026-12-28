@@ -1,0 +1,38 @@
+[
+  {
+    "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "OriginalFileName": "PowerShell.EXE",
+    "CommandLine": "powershell.exe -NoProfile -ExecutionPolicy Bypass -ErrorAction SilentlyContinue -File C:\\Scripts\\healthcheck.ps1",
+    "ParentImage": "C:\\Windows\\System32\\services.exe",
+    "ParentCommandLine": "C:\\Windows\\system32\\services.exe",
+    "User": "NT AUTHORITY\\SYSTEM",
+    "IntegrityLevel": "System",
+    "Hashes": "SHA256=2222222222222222222222222222222222222222222222222222222222222222",
+    "CurrentDirectory": "C:\\Scripts\\",
+    "LogonId": "0x3e7"
+  },
+  {
+    "Image": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
+    "OriginalFileName": "pwsh.dll",
+    "CommandLine": "pwsh.exe -Command \"Get-Process | Sort-Object CPU -Descending | Select-Object -First 10\"",
+    "ParentImage": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "ParentCommandLine": "powershell.exe",
+    "User": "CORP\\ops_admin",
+    "IntegrityLevel": "High",
+    "Hashes": "SHA256=3333333333333333333333333333333333333333333333333333333333333333",
+    "CurrentDirectory": "C:\\Users\\ops_admin\\",
+    "LogonId": "0x412"
+  },
+  {
+    "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "OriginalFileName": "PowerShell.EXE",
+    "CommandLine": "powershell.exe -ep Bypass -c \"Write-Output 'ok'\"",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "ParentCommandLine": "cmd.exe /c check.cmd",
+    "User": "CORP\\ci_runner",
+    "IntegrityLevel": "Medium",
+    "Hashes": "SHA256=4444444444444444444444444444444444444444444444444444444444444444",
+    "CurrentDirectory": "C:\\actions-runner\\",
+    "LogonId": "0x420"
+  }
+]

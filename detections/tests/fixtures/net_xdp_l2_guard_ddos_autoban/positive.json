@@ -1,0 +1,64 @@
+[
+  {
+    "@timestamp": "2026-12-14T18:00:00Z",
+    "ecs": {
+      "version": "8.11.0"
+    },
+    "event": {
+      "kind": "alert",
+      "action": "xdp_drop"
+    },
+    "source": {
+      "ip": "203.0.113.45",
+      "port": 44112
+    },
+    "destination": {
+      "ip": "10.0.0.10",
+      "port": 443
+    },
+    "network": {
+      "transport": "tcp"
+    },
+    "threat": {
+      "framework": "MITRE ATT&CK",
+      "technique": {
+        "id": "T1498"
+      }
+    },
+    "xdp": {
+      "event_type": "AUTO_BAN",
+      "pps_estimate": 2400
+    }
+  },
+  {
+    "@timestamp": "2026-12-28T20:15:30Z",
+    "ecs": {
+      "version": "8.11.0"
+    },
+    "event": {
+      "kind": "alert",
+      "action": "xdp_drop"
+    },
+    "source": {
+      "ip": "198.51.100.77",
+      "port": 53012
+    },
+    "destination": {
+      "ip": "10.0.0.10",
+      "port": 53
+    },
+    "network": {
+      "transport": "udp"
+    },
+    "threat": {
+      "framework": "MITRE ATT&CK",
+      "technique": {
+        "id": "T1498"
+      }
+    },
+    "xdp": {
+      "event_type": "AUTO_BAN",
+      "pps_estimate": 1000
+    }
+  }
+]

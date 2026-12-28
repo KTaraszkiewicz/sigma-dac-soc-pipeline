@@ -1,0 +1,38 @@
+[
+  {
+    "Image": "C:\\Windows\\System32\\wevtutil.exe",
+    "OriginalFileName": "wevtutil.exe",
+    "CommandLine": "wevtutil cl Security",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "ParentCommandLine": "cmd.exe",
+    "User": "CORP\\j.kowalski",
+    "IntegrityLevel": "High",
+    "Hashes": "SHA256=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "CurrentDirectory": "C:\\Windows\\System32\\",
+    "LogonId": "0x701"
+  },
+  {
+    "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "OriginalFileName": "PowerShell.EXE",
+    "CommandLine": "powershell.exe -c \"[System.Diagnostics.Eventing.Reader.EventLogSession]::GlobalSession.ClearLog('Security')\"",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "ParentCommandLine": "cmd.exe",
+    "User": "CORP\\admin_tmp",
+    "IntegrityLevel": "High",
+    "Hashes": "SHA256=cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "CurrentDirectory": "C:\\Users\\admin_tmp\\",
+    "LogonId": "0x702"
+  },
+  {
+    "Image": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
+    "OriginalFileName": "pwsh.dll",
+    "CommandLine": "pwsh.exe -Command \"Clear-EventLog -LogName Application,System\"",
+    "ParentImage": "C:\\Windows\\System32\\services.exe",
+    "ParentCommandLine": "services.exe",
+    "User": "NT AUTHORITY\\SYSTEM",
+    "IntegrityLevel": "System",
+    "Hashes": "SHA256=dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "CurrentDirectory": "C:\\Windows\\System32\\",
+    "LogonId": "0x3e7"
+  }
+]

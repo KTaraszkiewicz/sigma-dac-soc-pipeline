@@ -1,0 +1,40 @@
+title: Linux Cron Job Persistence by Non-Package Process
+id: 7a4c9e21-6f3b-4d82-85e9-4b1c7d3a9e06
+status: test
+description: >
+  Detects creation or modification of cron persistence locations (/etc/crontab,
+  /etc/cron.d/, /var/spool/cron/) or crontab invocation by non-package-manager
+  processes, reducing noise from routine OS package updates.
+references:
+  - https://attack.mitre.org/techniques/T1053/003/
+  - https://man7.org/linux/man-pages/man5/crontab.5.html
+author: Krzysztof Taraszkiewicz
+date: 2026-12-28
+modified: 2026-12-28
+tags:
+  - attack.persistence
+  - attack.t1053.003
+logsource:
+  product: linux
+  service: auditd
+detection:
+  selection_cron_path:
+    name|startswith:
+      - '/etc/crontab'
+      - '/etc/cron.d/'
+      - '/var/spool/cron/'
+  selection_crontab_cmd:
+    proctitle|re: '(?i)(?:^|\s)crontab\s+(?:-[a-z]*e|-|[^-\s]\S*)(?:\s|$)'
+  filter_package_managers:
+    exe:
+      - '/usr/bin/dpkg'
+      - '/usr/bin/apt'
+      - '/usr/bin/apt-get'
+      - '/usr/bin/rpm'
+      - '/usr/bin/dnf'
+      - '/usr/bin/yum'
+  condition: (selection_cron_path or selection_crontab_cmd) and not filter_package_managers
+falsepositives:
+  - Authorized configuration management agents (Ansible, Puppet, Chef) updating scheduled jobs
+  - Administrators legitimately editing user crontabs during scheduled maintenance
+level: high
