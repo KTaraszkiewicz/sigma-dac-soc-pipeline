@@ -1,0 +1,61 @@
+name: Detection-as-Code CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  detection-ci:
+    name: Validate, Compile, Evaluate & Test DaC Pipeline
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install package and dev dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Lint code with ruff
+        run: ruff check src tests lab
+
+      - name: Validate Sigma metadata and schema drift
+        run: dac-pipeline validate
+
+      - name: Compile Sigma rules via pySigma LuceneBackend
+        run: dac-pipeline compile --output-dir build/compiled
+
+      - name: Run TP/FP detection regression evaluation
+        run: dac-pipeline eval
+
+      - name: Run offline SOAR triage smoke test
+        run: |
+          dac-pipeline triage \
+            --input detections/tests/fixtures/net_xdp_l2_guard_ddos_autoban/positive.json \
+            --offline \
+            --output build/xdp_incident_card.md
+
+      - name: Validate OpenSearch bulk replay payload
+        run: python lab/replay_logs.py --dry-run
+
+      - name: Run pytest suite
+        run: pytest -v
+
+      - name: Upload compiled rules and sample triage report
+        uses: actions/upload-artifact@v4
+        with:
+          name: compiled-rules-and-sample-triage
+          path: build/
+          retention-days: 7

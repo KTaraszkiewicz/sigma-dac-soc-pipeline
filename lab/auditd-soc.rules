@@ -1,0 +1,15 @@
+## Linux auditd rules for sigma-dac-soc-pipeline lab
+## Place under /etc/audit/rules.d/99-soc-lab.rules and load with `augenrules --load`.
+
+## Privilege Escalation: sudoers tampering (MITRE T1548.003)
+-w /etc/sudoers -p wa -k sudoers_tamper
+-w /etc/sudoers.d/ -p wa -k sudoers_tamper
+
+## Persistence: cron jobs and spool modifications (MITRE T1053.003)
+-w /etc/crontab -p wa -k cron_persistence
+-w /etc/cron.d/ -p wa -k cron_persistence
+-w /var/spool/cron/ -p wa -k cron_persistence
+
+## Execution visibility: reverse shells and interactive spawning (MITRE T1059.004)
+-a always,exit -F arch=b64 -S execve -F auid>=1000 -F auid!=unset -k exec_monitor
+-a always,exit -F arch=b32 -S execve -F auid>=1000 -F auid!=unset -k exec_monitor

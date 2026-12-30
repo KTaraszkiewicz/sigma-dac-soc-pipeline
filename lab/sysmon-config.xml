@@ -1,0 +1,59 @@
+<Sysmon schemaversion="4.90">
+  <HashAlgorithms>SHA256,IMPHASH</HashAlgorithms>
+  <CheckRevocation>false</CheckRevocation>
+  <EventFiltering>
+    <!-- Event ID 1: Process Creation (PowerShell, Scheduled Tasks, Event Log Clearing) -->
+    <RuleGroup name="ProcessCreate_SOC_Lab" groupRelation="or">
+      <ProcessCreate onmatch="include">
+        <Image condition="end with">\powershell.exe</Image>
+        <Image condition="end with">\pwsh.exe</Image>
+        <Image condition="end with">\schtasks.exe</Image>
+        <Image condition="end with">\wevtutil.exe</Image>
+        <OriginalFileName condition="is">PowerShell.EXE</OriginalFileName>
+        <OriginalFileName condition="is">pwsh.dll</OriginalFileName>
+        <OriginalFileName condition="is">schtasks.exe</OriginalFileName>
+        <OriginalFileName condition="is">wevtutil.exe</OriginalFileName>
+      </ProcessCreate>
+    </RuleGroup>
+
+    <!-- Event ID 3: Network Connection (Living-off-the-Land binaries & script hosts) -->
+    <RuleGroup name="NetworkConnect_SOC_Lab" groupRelation="or">
+      <NetworkConnect onmatch="include">
+        <Image condition="end with">\powershell.exe</Image>
+        <Image condition="end with">\pwsh.exe</Image>
+        <Image condition="end with">\mshta.exe</Image>
+      </NetworkConnect>
+    </RuleGroup>
+
+    <!-- Event ID 10: Process Access (LSASS credential dumping telemetry) -->
+    <RuleGroup name="ProcessAccess_LSASS_Include" groupRelation="or">
+      <ProcessAccess onmatch="include">
+        <TargetImage condition="end with">\lsass.exe</TargetImage>
+      </ProcessAccess>
+    </RuleGroup>
+    <RuleGroup name="ProcessAccess_LSASS_Exclude" groupRelation="or">
+      <ProcessAccess onmatch="exclude">
+        <SourceImage condition="is">C:\Windows\System32\csrss.exe</SourceImage>
+        <SourceImage condition="is">C:\Windows\System32\wininit.exe</SourceImage>
+      </ProcessAccess>
+    </RuleGroup>
+
+    <!-- Event ID 11: File Create (Staging directories and script payloads) -->
+    <RuleGroup name="FileCreate_SOC_Lab" groupRelation="or">
+      <FileCreate onmatch="include">
+        <TargetFilename condition="contains">\Users\Public\</TargetFilename>
+        <TargetFilename condition="contains">\Temp\</TargetFilename>
+        <TargetFilename condition="end with">.ps1</TargetFilename>
+        <TargetFilename condition="end with">.hta</TargetFilename>
+      </FileCreate>
+    </RuleGroup>
+
+    <!-- Event ID 13: Registry Value Set (Common Run key persistence) -->
+    <RuleGroup name="RegistryEvent_SOC_Lab" groupRelation="or">
+      <RegistryEvent onmatch="include">
+        <TargetObject condition="contains">\CurrentVersion\Run</TargetObject>
+        <TargetObject condition="contains">\CurrentVersion\RunOnce</TargetObject>
+      </RegistryEvent>
+    </RuleGroup>
+  </EventFiltering>
+</Sysmon>
