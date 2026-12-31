@@ -6,12 +6,14 @@ import argparse
 import json
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
 DEFAULT_FIXTURES_DIR = Path("detections/tests/fixtures")
 DEFAULT_OPENSEARCH_URL = "http://127.0.0.1:9200"
+MAX_BULK_RESPONSE_BYTES = 2_097_152
 
 
 def index_for_rule_stem(rule_stem: str) -> str:
@@ -59,6 +61,9 @@ def build_bulk_payload(fixtures_dir: Path) -> tuple[str, dict[str, int]]:
 
 def push_bulk_payload(opensearch_url: str, payload: str, timeout: float = 15.0) -> dict:
     """POST an NDJSON payload to OpenSearch /_bulk endpoint."""
+    parsed = urllib.parse.urlparse(opensearch_url)
+    if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+        raise ValueError(f"Unsupported OpenSearch URL (expected http/https): {opensearch_url}")
     endpoint = f"{opensearch_url.rstrip('/')}/_bulk"
     req = urllib.request.Request(
         endpoint,
@@ -67,7 +72,10 @@ def push_bulk_payload(opensearch_url: str, payload: str, timeout: float = 15.0) 
         method="POST",
     )
     with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+        raw = resp.read(MAX_BULK_RESPONSE_BYTES + 1)
+        if len(raw) > MAX_BULK_RESPONSE_BYTES:
+            raise ValueError("OpenSearch bulk response exceeded safety size limit.")
+        return json.loads(raw.decode("utf-8"))
 
 
 def build_parser() -> argparse.ArgumentParser:

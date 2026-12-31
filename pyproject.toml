@@ -7,7 +7,8 @@ name = "dac-pipeline"
 version = "0.1.0"
 description = "Detection-as-Code pipeline with schema drift validation, pySigma OpenSearch compilation, regression testing, and automated SOC triage."
 readme = "README.md"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
 authors = [{ name = "Krzysztof Taraszkiewicz" }]
 keywords = ["cybersecurity", "sigma", "detection-as-code", "soc", "opensearch", "mitre-attack"]

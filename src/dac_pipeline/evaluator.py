@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-import base64
 import fnmatch
 import json
+import math
 import re
 from pathlib import Path
 from typing import Any
@@ -22,7 +22,7 @@ _TOKEN_RE = re.compile(
     | (?P<AND>\band\b)
     | (?P<OR>\bor\b)
     | (?P<NOT>\bnot\b)
-    | (?P<IDENT>[A-Za-z_][A-Za-z0-9_]*)
+    | (?P<IDENT>[A-Za-z_][A-Za-z0-9_-]*)
     | (?P<WS>\s+)
     """,
     re.IGNORECASE | re.VERBOSE,
@@ -44,26 +44,25 @@ def _lookup_field(event: dict[str, Any], field_path: str) -> Any:
 
 
 def _base64offset_variants(value: str) -> list[str]:
-    """Compute Sigma base64offset substrings for the three byte alignments."""
-    raw = value.encode("utf-8")
-    variants: list[str] = []
-    for offset in (0, 1, 2):
-        padded = (b"\x00" * offset) + raw
-        encoded = base64.b64encode(padded).decode("ascii")
-        start = {0: 0, 1: 2, 2: 3}[offset]
-        # Strip trailing characters that depend on bytes following the payload.
-        remainder = len(padded) % 3
-        trimmed = encoded[start : -(3 - remainder) if remainder else len(encoded)]
-        if trimmed:
-            variants.append(trimmed)
-    return variants
+    """Delegate Sigma base64offset expansion directly to pySigma's official modifier."""
+    from sigma.modifiers import SigmaBase64OffsetModifier
+    from sigma.types import SigmaString
+
+    expansion = SigmaBase64OffsetModifier(None, [], None).modify(SigmaString(value))
+    return [str(item) for item in expansion.values if str(item)]
 
 
 def _match_wildcard(actual: str, pattern: str, case_sensitive: bool) -> bool:
     if not case_sensitive:
         actual = actual.lower()
         pattern = pattern.lower()
-    return fnmatch.fnmatchcase(actual, pattern)
+    # Translate Sigma wildcards (* and ?) literally, escaping regex metacharacters
+    # including '[' and ']' which fnmatch would otherwise treat as character classes.
+    parts = re.split(r"([*?])", pattern)
+    regex = "^" + "".join(
+        ".*" if part == "*" else "." if part == "?" else re.escape(part) for part in parts
+    ) + "$"
+    return re.match(regex, actual, re.DOTALL) is not None
 
 
 def _match_single_value(actual: Any, expected: Any, modifiers: set[str]) -> bool:
@@ -74,10 +73,14 @@ def _match_single_value(actual: Any, expected: Any, modifiers: set[str]) -> bool
 
     numeric_ops = {"gte", "gt", "lte", "lt"}
     if modifiers & numeric_ops:
+        if isinstance(actual, bool) or isinstance(expected, bool):
+            return False
         try:
             a_num = float(actual)
             e_num = float(expected)
         except (TypeError, ValueError):
+            return False
+        if not (math.isfinite(a_num) and math.isfinite(e_num)):
             return False
         if "gte" in modifiers and not (a_num >= e_num):
             return False
@@ -89,11 +92,16 @@ def _match_single_value(actual: Any, expected: Any, modifiers: set[str]) -> bool
             return False
         return True
 
+    if isinstance(actual, list):
+        return any(_match_single_value(elem, expected, modifiers) for elem in actual)
+
     if isinstance(expected, (int, float)) and not isinstance(expected, bool):
         if isinstance(actual, bool):
             return False
         try:
-            return float(actual) == float(expected)
+            a_num = float(actual)
+            e_num = float(expected)
+            return math.isfinite(a_num) and math.isfinite(e_num) and a_num == e_num
         except (TypeError, ValueError):
             return False
 
@@ -103,7 +111,10 @@ def _match_single_value(actual: Any, expected: Any, modifiers: set[str]) -> bool
 
     if "re" in modifiers:
         flags = 0 if case_sensitive else re.IGNORECASE
-        return re.search(expected_str, actual_str, flags) is not None
+        try:
+            return re.search(expected_str, actual_str, flags) is not None
+        except re.error as exc:
+            raise ValueError(f"Invalid regular expression {expected_str!r}: {exc}") from exc
 
     if "base64offset" in modifiers:
         return any(variant in actual_str for variant in _base64offset_variants(expected_str))
@@ -131,6 +142,8 @@ def _match_field_condition(event: dict[str, Any], raw_key: str, expected: Any) -
     actual = _lookup_field(event, field_name)
 
     if isinstance(expected, list):
+        if not expected:
+            return False
         if "all" in modifiers:
             return all(_match_single_value(actual, val, modifiers) for val in expected)
         return any(_match_single_value(actual, val, modifiers) for val in expected)
@@ -209,7 +222,7 @@ class _ConditionParser:
             parts = value.split()
             quantifier, target = parts[0].lower(), parts[2]
             if target.lower() == "them":
-                matched = [res for name, res in self.results.items() if not name.startswith("filter")]
+                matched = [res for name, res in self.results.items() if not name.lower().startswith("filter")]
             else:
                 matched = [res for name, res in self.results.items() if fnmatch.fnmatchcase(name, target)]
             if not matched:
@@ -241,14 +254,23 @@ def evaluate_event(rule: dict[str, Any], event: dict[str, Any]) -> bool:
     """Evaluate a parsed Sigma rule mapping against a single JSON event."""
     detection = rule.get("detection", {})
     condition = detection.get("condition")
-    if not isinstance(condition, str) or not condition.strip():
-        raise ValueError("Sigma rule detection must include a string 'condition'.")
+    if not condition:
+        raise ValueError("Sigma rule detection must include a string or list 'condition'.")
 
     selection_results: dict[str, bool] = {}
     for name, definition in detection.items():
         if name in {"condition", "timeframe"}:
             continue
         selection_results[name] = _match_selection(event, definition)
+
+    if isinstance(condition, list):
+        return any(
+            _ConditionParser(_tokenize_condition(cond_expr), selection_results).parse()
+            for cond_expr in condition
+            if isinstance(cond_expr, str) and cond_expr.strip()
+        )
+    if not isinstance(condition, str) or not condition.strip():
+        raise ValueError("Sigma rule detection must include a string or list 'condition'.")
 
     tokens = _tokenize_condition(condition)
     return _ConditionParser(tokens, selection_results).parse()

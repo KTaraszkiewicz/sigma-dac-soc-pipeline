@@ -22,9 +22,15 @@ detection:
     name|startswith:
       - '/etc/crontab'
       - '/etc/cron.d/'
+      - '/etc/cron.hourly/'
+      - '/etc/cron.daily/'
+      - '/etc/cron.weekly/'
+      - '/etc/cron.monthly/'
+      - '/etc/cron.allow'
+      - '/etc/cron.deny'
       - '/var/spool/cron/'
   selection_crontab_cmd:
-    proctitle|re: '(?i)(?:^|\s)crontab\s+(?:-[a-z]*e|-|[^-\s]\S*)(?:\s|$)'
+    proctitle|re: '(?:^|[ /])crontab +(?:-[a-z]*e|-|[^- ][^ ]*)(?: |$)'
   filter_package_managers:
     exe:
       - '/usr/bin/dpkg'
@@ -33,7 +39,12 @@ detection:
       - '/usr/bin/rpm'
       - '/usr/bin/dnf'
       - '/usr/bin/yum'
-  condition: (selection_cron_path or selection_crontab_cmd) and not filter_package_managers
+  filter_tmp_pkg:
+    proctitle|contains:
+      - '/tmp/'
+      - '/var/tmp/'
+      - '/dev/shm/'
+  condition: (selection_cron_path or selection_crontab_cmd) and not (filter_package_managers and not filter_tmp_pkg)
 falsepositives:
   - Authorized configuration management agents (Ansible, Puppet, Chef) updating scheduled jobs
   - Administrators legitimately editing user crontabs during scheduled maintenance

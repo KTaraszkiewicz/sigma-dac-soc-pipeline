@@ -22,7 +22,11 @@ services:
     volumes:
       - opensearch-data:/usr/share/opensearch/data
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://localhost:9200/_cluster/health || exit 1"]
+      test:
+        [
+          "CMD-SHELL",
+          "curl -fsS http://localhost:9200/_cluster/health | grep -Eq '\"status\"[[:space:]]*:[[:space:]]*\"(green|yellow)\"'",
+        ]
       interval: 15s
       timeout: 5s
       retries: 10
@@ -47,6 +51,13 @@ services:
       context: ..
       dockerfile: lab/Dockerfile.triage
     container_name: dac-triage-bot
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp
     command:
       - serve-webhook
       - --host

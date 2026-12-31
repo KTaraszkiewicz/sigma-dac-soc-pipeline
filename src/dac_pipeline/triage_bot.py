@@ -31,16 +31,18 @@ from dac_pipeline.models import (
 from dac_pipeline.ti_cache import DEFAULT_TTL_SECONDS, ThreatIntelCache
 
 MAX_BODY_BYTES = 1_048_576  # 1 MiB ceiling against oversized webhook payloads
+MAX_RESPONSE_BYTES = 2_097_152  # 2 MiB ceiling for upstream HTTP responses
+WEBHOOK_SOCKET_TIMEOUT = 10.0
 
 _IPV4_RE = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
 _SHA256_RE = re.compile(r"\b[0-9a-fA-F]{64}\b")
-_URL_RE = re.compile(r"https?://[^\s\"'<>)\]]+", re.IGNORECASE)
+_URL_RE = re.compile(r"https?://(?:\[[0-9a-fA-F:]+\]|[^\s\"'<>)\]])[^\s\"'<>)]*", re.IGNORECASE)
 _DOMAIN_RE = re.compile(
-    r"\b(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,24}\b"
+    r"^(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,24}$"
 )
 _MITRE_TAG_RE = re.compile(r"^attack\.(t\d{4}(?:\.\d{3})?)$", re.IGNORECASE)
 
-# Explicitly enumerate internal/non-routable blocks instead of relying on
+# Explicitly enumerate non-public/internal blocks instead of relying on
 # IPv4Address.is_private, which in Python 3.11+ also classifies RFC 5737
 # documentation ranges (192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24) as private.
 _INTERNAL_NETWORKS = (
@@ -51,7 +53,11 @@ _INTERNAL_NETWORKS = (
     ipaddress.ip_network("169.254.0.0/16"),
     ipaddress.ip_network("100.64.0.0/10"),
     ipaddress.ip_network("0.0.0.0/8"),
+    ipaddress.ip_network("198.18.0.0/15"),
+    ipaddress.ip_network("224.0.0.0/4"),
+    ipaddress.ip_network("240.0.0.0/4"),
 )
+_IGNORED_PYTHON_MODULES = frozenset({"os.path", "sys.argv", "socket.socket", "pty.spawn"})
 
 _IGNORED_FILE_EXTENSIONS = frozenset(
     {
@@ -168,6 +174,35 @@ def is_internal_ipv4(ip_str: str) -> bool:
     return any(addr in net for net in _INTERNAL_NETWORKS)
 
 
+def is_internal_ip(ip_str: str) -> bool:
+    """Return True for non-public/internal IPv4 or IPv6 (preserving RFC 5737 test nets)."""
+    cleaned = ip_str.strip().rstrip(".")
+    try:
+        addr = ipaddress.ip_address(cleaned)
+    except ValueError:
+        return False
+    if isinstance(addr, ipaddress.IPv6Address):
+        if addr.ipv4_mapped is not None:
+            return is_internal_ipv4(str(addr.ipv4_mapped))
+        return addr.is_private or addr.is_loopback or addr.is_link_local or addr.is_multicast
+    return any(addr in net for net in _INTERNAL_NETWORKS)
+
+
+def _strip_url_userinfo(raw_url: str) -> str:
+    """Strip embedded user:pass@ credentials before storing URLs as IOCs."""
+    try:
+        parsed = urllib.parse.urlsplit(raw_url)
+    except ValueError:
+        return raw_url
+    if parsed.username is None and parsed.password is None:
+        return raw_url
+    host = parsed.hostname or ""
+    if ":" in host and not host.startswith("["):
+        host = f"[{host}]"
+    netloc = f"{host}:{parsed.port}" if parsed.port else host
+    return urllib.parse.urlunsplit((parsed.scheme, netloc, parsed.path, parsed.query, parsed.fragment))
+
+
 def _walk_strings(obj: Any, prefix: str = "") -> list[tuple[str, str]]:
     items: list[tuple[str, str]] = []
     if isinstance(obj, dict):
@@ -214,28 +249,34 @@ def extract_iocs(event: dict[str, Any]) -> list[ExtractedIOC]:
             _add("sha256", raw_hash.lower(), field)
 
         for raw_url in _URL_RE.findall(text):
-            cleaned = raw_url.rstrip(".,;:)'\"")
-            _add("url", cleaned, field)
-            parsed = urllib.parse.urlparse(cleaned)
-            host = (parsed.hostname or "").lower()
-            if host and not _IPV4_RE.fullmatch(host) and "." in host:
+            cleaned = _strip_url_userinfo(raw_url.rstrip(".,;:)'\""))
+            try:
+                parsed = urllib.parse.urlparse(cleaned)
+                host = (parsed.hostname or "").lower().rstrip(".")
+            except ValueError:
+                continue
+            _add("url", cleaned, field, is_private=is_internal_ip(host) if host else False)
+            if host and not _IPV4_RE.fullmatch(host) and "." in host and ":" not in host:
                 tld = host.rsplit(".", 1)[-1]
                 if tld not in _IGNORED_FILE_EXTENSIONS:
                     _add("domain", host, field)
 
-        # Avoid parsing domain-like substrings out of Windows/POSIX paths or filenames.
+        # Bound token length to <=253 chars (RFC 1035) to eliminate regex backtracking.
         stripped_urls = _URL_RE.sub(" ", text)
         for token in stripped_urls.split():
             if "\\" in token or "/" in token or token.lower().startswith("http"):
                 continue
-            for candidate in _DOMAIN_RE.findall(token):
-                low = candidate.lower()
-                tld = low.rsplit(".", 1)[-1]
-                if tld in _IGNORED_FILE_EXTENSIONS:
-                    continue
-                if low in {"system.diagnostics", "microsoft.windows"}:
-                    continue
-                _add("domain", low, field)
+            candidate = token.strip(".,;:()'\"[]").lower()
+            if not candidate or len(candidate) > 253 or "." not in candidate:
+                continue
+            if _DOMAIN_RE.fullmatch(candidate) is None:
+                continue
+            tld = candidate.rsplit(".", 1)[-1]
+            if tld in _IGNORED_FILE_EXTENSIONS:
+                continue
+            if candidate in {"system.diagnostics", "microsoft.windows"} | _IGNORED_PYTHON_MODULES:
+                continue
+            _add("domain", candidate, field)
 
     return extracted
 
@@ -261,10 +302,12 @@ def _unknown_enrichment(
     ioc: ExtractedIOC,
     provider_name: str,
     tags: list[str] | None = None,
+    lookup_type: str | None = None,
+    lookup_value: str | None = None,
 ) -> ThreatIntelEnrichment:
     return ThreatIntelEnrichment(
-        ioc_type=ioc.ioc_type,
-        ioc_value=ioc.value,
+        ioc_type=lookup_type or ioc.ioc_type,
+        ioc_value=lookup_value or ioc.value,
         verdict="unknown",
         provider=provider_name,
         tags=tags or [],
@@ -274,9 +317,26 @@ def _unknown_enrichment(
 
 def _lookup_key_for_ioc(ioc: ExtractedIOC) -> tuple[str, str]:
     if ioc.ioc_type == "url":
-        host = (urllib.parse.urlparse(ioc.value).hostname or "").lower()
-        return ("domain", host)
-    return (ioc.ioc_type, ioc.value.lower())
+        try:
+            host = (urllib.parse.urlparse(ioc.value).hostname or "").lower().rstrip(".")
+        except ValueError:
+            return ("domain", "")
+        if not host:
+            return ("domain", "")
+        try:
+            ipaddress.ip_address(host)
+            return ("ipv4", host) if "." in host else ("ipv6", host)
+        except ValueError:
+            return ("domain", host)
+    return (ioc.ioc_type, ioc.value.lower().rstrip("."))
+
+
+def _is_non_public_lookup(lookup_type: str, lookup_value: str) -> bool:
+    if lookup_type in {"ipv4", "ipv6"}:
+        return is_internal_ip(lookup_value)
+    if lookup_type == "domain":
+        return is_internal_ip(lookup_value) or lookup_value in {"localhost", "localhost.localdomain"}
+    return False
 
 
 class OfflineFixtureProvider:
@@ -302,6 +362,8 @@ class OfflineFixtureProvider:
             return _private_enrichment(ioc, self.provider_name)
 
         lookup_type, lookup_value = _lookup_key_for_ioc(ioc)
+        if _is_non_public_lookup(lookup_type, lookup_value):
+            return _private_enrichment(ioc, self.provider_name)
         if not lookup_value:
             return _unknown_enrichment(ioc, self.provider_name)
 
@@ -313,7 +375,13 @@ class OfflineFixtureProvider:
         bucket = self._data.get(lookup_type, {})
         record = bucket.get(lookup_value)
         if record is None:
-            enrichment = _unknown_enrichment(ioc, self.provider_name, tags=["not-in-offline-fixture"])
+            enrichment = _unknown_enrichment(
+                ioc,
+                self.provider_name,
+                tags=["not-in-offline-fixture"],
+                lookup_type=lookup_type,
+                lookup_value=lookup_value,
+            )
         else:
             enrichment = ThreatIntelEnrichment(
                 ioc_type=lookup_type,
@@ -342,13 +410,24 @@ class OfflineFixtureProvider:
 FetcherFn = Callable[[str, dict[str, str], float], tuple[int, dict[str, Any]]]
 
 
+class _NoRedirectWithApiKey(urllib.request.HTTPRedirectHandler):
+    """Refuse HTTP redirects so the VirusTotal x-apikey header is never forwarded."""
+
+    def redirect_request(self, req: Any, fp: Any, code: int, msg: str, headers: Any, newurl: str) -> Any:
+        return None
+
+
 def _default_vt_fetcher(url: str, headers: dict[str, str], timeout: float) -> tuple[int, dict[str, Any]]:
+    opener = urllib.request.build_opener(_NoRedirectWithApiKey())
     req = urllib.request.Request(url, headers=headers, method="GET")
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return resp.status, json.loads(resp.read().decode("utf-8"))
+        with opener.open(req, timeout=timeout) as resp:
+            raw = resp.read(MAX_RESPONSE_BYTES + 1)
+            if len(raw) > MAX_RESPONSE_BYTES:
+                return 502, {}
+            return resp.status, json.loads(raw.decode("utf-8"))
     except urllib.error.HTTPError as exc:
-        body = exc.read().decode("utf-8", errors="ignore")
+        body = exc.read(MAX_RESPONSE_BYTES).decode("utf-8", errors="ignore")
         try:
             payload = json.loads(body) if body else {}
         except json.JSONDecodeError:
@@ -390,6 +469,8 @@ class VirusTotalProvider:
             return _private_enrichment(ioc, self.provider_name)
 
         lookup_type, lookup_value = _lookup_key_for_ioc(ioc)
+        if _is_non_public_lookup(lookup_type, lookup_value):
+            return _private_enrichment(ioc, self.provider_name)
         endpoint = self._endpoint_for(lookup_type, lookup_value)
         if endpoint is None:
             return _unknown_enrichment(ioc, self.provider_name)
@@ -408,23 +489,66 @@ class VirusTotalProvider:
             return _unknown_enrichment(ioc, self.provider_name, tags=["vt-lookup-error"])
 
         if status == 404:
-            enrichment = _unknown_enrichment(ioc, self.provider_name, tags=["vt-not-found"])
+            enrichment = _unknown_enrichment(
+                ioc,
+                self.provider_name,
+                tags=["vt-not-found"],
+                lookup_type=lookup_type,
+                lookup_value=lookup_value,
+            )
         elif status == 429:
-            return _unknown_enrichment(ioc, self.provider_name, tags=["vt-rate-limited"])
+            return _unknown_enrichment(
+                ioc,
+                self.provider_name,
+                tags=["vt-rate-limited"],
+                lookup_type=lookup_type,
+                lookup_value=lookup_value,
+            )
         elif status != 200:
-            return _unknown_enrichment(ioc, self.provider_name, tags=[f"vt-http-{status}"])
+            return _unknown_enrichment(
+                ioc,
+                self.provider_name,
+                tags=[f"vt-http-{status}"],
+                lookup_type=lookup_type,
+                lookup_value=lookup_value,
+            )
         else:
-            attrs = payload.get("data", {}).get("attributes", {})
-            stats = attrs.get("last_analysis_stats", {})
-            mal = int(stats.get("malicious", 0))
-            susp = int(stats.get("suspicious", 0))
-            harmless = int(stats.get("harmless", 0))
-            undetected = int(stats.get("undetected", 0))
-            total = sum(int(v) for v in stats.values() if isinstance(v, (int, float)))
+            data = payload.get("data") if isinstance(payload, dict) else None
+            attrs = data.get("attributes") if isinstance(data, dict) else None
+            stats = attrs.get("last_analysis_stats") if isinstance(attrs, dict) else None
+            if not isinstance(stats, dict):
+                return _unknown_enrichment(
+                    ioc,
+                    self.provider_name,
+                    tags=["vt-malformed-response"],
+                    lookup_type=lookup_type,
+                    lookup_value=lookup_value,
+                )
+
+            def _safe_int(val: Any) -> int:
+                if isinstance(val, bool) or not isinstance(val, (int, float)):
+                    return 0
+                return max(0, int(val)) if val == val else 0  # guard NaN
+
+            mal = _safe_int(stats.get("malicious", 0))
+            susp = _safe_int(stats.get("suspicious", 0))
+            harmless = _safe_int(stats.get("harmless", 0))
+            undetected = _safe_int(stats.get("undetected", 0))
+            conclusive = mal + susp + harmless + undetected
+            total = sum(_safe_int(v) for v in stats.values())
             verdict: VerdictType = (
-                "malicious" if mal > 0 else "suspicious" if susp > 0 else "clean" if total > 0 else "unknown"
+                "malicious"
+                if mal > 0
+                else "suspicious"
+                if susp > 0
+                else "clean"
+                if conclusive > 0
+                else "unknown"
             )
             gui_segment = {"sha256": "file", "ipv4": "ip-address", "domain": "domain"}[lookup_type]
+            raw_tags = attrs.get("tags", []) if isinstance(attrs, dict) else []
+            tags = [str(t) for t in raw_tags[:8]] if isinstance(raw_tags, list) else []
+            quoted_val = urllib.parse.quote(lookup_value, safe="")
             enrichment = ThreatIntelEnrichment(
                 ioc_type=lookup_type,
                 ioc_value=lookup_value,
@@ -435,8 +559,8 @@ class VirusTotalProvider:
                 harmless_count=harmless,
                 undetected_count=undetected,
                 total_engines=total,
-                tags=list(attrs.get("tags", []))[:8],
-                report_url=f"https://www.virustotal.com/gui/{gui_segment}/{lookup_value}",
+                tags=tags,
+                report_url=f"https://www.virustotal.com/gui/{gui_segment}/{quoted_val}",
                 cached=False,
                 observed_at=_utc_now_iso(),
             )
@@ -528,12 +652,27 @@ def _normalize_to_alert(raw_item: dict[str, Any], rules: list[dict[str, Any]]) -
                 event=event,
             )
 
-    # Case 4: Unmatched native ECS alert (preserve threat.technique.id if present).
-    threat_id = event.get("threat", {}).get("technique", {}).get("id")
-    mitre = [str(threat_id).upper()] if isinstance(threat_id, str) and threat_id.strip() else []
+    # Case 4: Unmatched native ECS alert (preserve scalar or array threat.technique.id).
+    threat_block = event.get("threat")
+    tech_block = threat_block.get("technique") if isinstance(threat_block, dict) else None
+    raw_threat_id = tech_block.get("id") if isinstance(tech_block, dict) else None
+    if isinstance(raw_threat_id, list):
+        mitre = list(
+            dict.fromkeys(
+                item.strip().upper()
+                for item in raw_threat_id
+                if isinstance(item, str) and item.strip()
+            )
+        )
+    elif isinstance(raw_threat_id, str) and raw_threat_id.strip():
+        mitre = [raw_threat_id.strip().upper()]
+    else:
+        mitre = []
+    event_block = event.get("event")
+    event_action = event_block.get("action") if isinstance(event_block, dict) else None
     fallback_title = str(
         raw_item.get("monitor_name")
-        or event.get("event", {}).get("action")
+        or event_action
         or "Unmatched Telemetry Alert"
     )
     return AlertEvent(
@@ -587,11 +726,28 @@ def triage_events(
     return cards
 
 
+def _escape_md_cell(value: str) -> str:
+    return (
+        value.replace("\\", "\\\\")
+        .replace("|", "\\|")
+        .replace("\r", " ")
+        .replace("\n", " ")
+        .replace("`", "'")
+    )
+
+
 def render_incident_markdown(card: IncidentCard) -> str:
     """Render an IncidentCard as a structured SOC Analyst Markdown report."""
-    mitre_str = ", ".join(f"`{t}`" for t in card.mitre_techniques) if card.mitre_techniques else "None"
+    mitre_str = (
+        ", ".join(f"`{_escape_md_cell(t)}`" for t in card.mitre_techniques)
+        if card.mitre_techniques
+        else "None"
+    )
+    safe_title = _escape_md_cell(card.rule_title)
+    raw_json = json.dumps(card.raw_event, indent=2)
+    fence = "````" if "```" in raw_json else "```"
     lines = [
-        f"## {card.incident_id} — {card.rule_title}",
+        f"## {card.incident_id} — {safe_title}",
         "",
         f"- **Priority:** `{card.priority}` (Composite Score: **{card.composite_score}/100**)",
         f"- **Base Severity:** `{card.base_severity}`",
@@ -614,8 +770,9 @@ def render_incident_markdown(card: IncidentCard) -> str:
         for enr in card.enrichments:
             ratio = f"{enr.malicious_count}/{enr.total_engines}" if enr.total_engines else "-"
             lines.append(
-                f"| `{enr.ioc_type}` | `{enr.ioc_value}` | **{enr.verdict}** | "
-                f"{ratio} | `{enr.provider}` | {'yes' if enr.cached else 'no'} |"
+                f"| `{_escape_md_cell(enr.ioc_type)}` | `{_escape_md_cell(enr.ioc_value)}` | "
+                f"**{enr.verdict}** | {ratio} | `{_escape_md_cell(enr.provider)}` | "
+                f"{'yes' if enr.cached else 'no'} |"
             )
     else:
         lines.append("_No external or hash IOCs extracted from this event._")
@@ -629,9 +786,9 @@ def render_incident_markdown(card: IncidentCard) -> str:
             "",
             "### Raw Telemetry Excerpt",
             "",
-            "```json",
-            json.dumps(card.raw_event, indent=2),
-            "```",
+            f"{fence}json",
+            raw_json,
+            fence,
             "",
         ]
     )
@@ -648,15 +805,25 @@ def create_webhook_server(
     """Create a hardened local HTTP webhook server for OpenSearch Alerting."""
     if output_dir is not None:
         output_dir.mkdir(parents=True, exist_ok=True)
+    cached_rules = _load_sigma_rules(rules_dir) if rules_dir and rules_dir.exists() else []
 
     class _WebhookHandler(BaseHTTPRequestHandler):
+        timeout = WEBHOOK_SOCKET_TIMEOUT
+
         def _send_json(self, status_code: int, body: dict[str, Any]) -> None:
             encoded = json.dumps(body).encode("utf-8")
-            self.send_response(status_code)
-            self.send_header("Content-Type", "application/json; charset=utf-8")
-            self.send_header("Content-Length", str(len(encoded)))
-            self.end_headers()
-            self.wfile.write(encoded)
+            try:
+                self.send_response(status_code)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Content-Length", str(len(encoded)))
+                if status_code >= 400:
+                    self.send_header("Connection", "close")
+                    self.close_connection = True
+                self.end_headers()
+                self.wfile.write(encoded)
+                self.wfile.flush()
+            except (BrokenPipeError, ConnectionError):
+                return
 
         def do_GET(self) -> None:  # noqa: N802
             if self.path == "/health":
@@ -669,17 +836,35 @@ def create_webhook_server(
                 self._send_json(404, {"error": "not found"})
                 return
 
-            try:
-                content_length = int(self.headers.get("Content-Length", "0"))
-            except ValueError:
+            if "chunked" in self.headers.get("Transfer-Encoding", "").lower():
+                self._send_json(400, {"error": "chunked Transfer-Encoding not supported"})
+                return
+
+            cl_headers = self.headers.get_all("Content-Length") or []
+            if len(cl_headers) > 1:
+                self._send_json(400, {"error": "duplicate Content-Length headers"})
+                return
+
+            raw_cl = cl_headers[0].strip() if cl_headers else "0"
+            if not raw_cl.isascii() or not raw_cl.isdigit():
                 self._send_json(400, {"error": "invalid Content-Length header"})
                 return
 
-            if content_length < 0 or content_length > MAX_BODY_BYTES:
+            content_length = int(raw_cl)
+            if content_length > MAX_BODY_BYTES:
                 self._send_json(413, {"error": f"payload exceeds {MAX_BODY_BYTES} bytes"})
                 return
 
-            raw_body = self.rfile.read(content_length)
+            try:
+                raw_body = self.rfile.read(content_length)
+            except (TimeoutError, ConnectionError):
+                self._send_json(408, {"error": "request body read timed out"})
+                return
+
+            if len(raw_body) != content_length:
+                self._send_json(400, {"error": "incomplete request body"})
+                return
+
             try:
                 payload = json.loads(raw_body.decode("utf-8"))
             except (UnicodeDecodeError, json.JSONDecodeError):
@@ -687,7 +872,13 @@ def create_webhook_server(
                 return
 
             try:
-                cards = triage_events(payload, provider=provider, rules_dir=rules_dir)
+                items = payload if isinstance(payload, list) else [payload]
+                cards: list[IncidentCard] = []
+                for item in items:
+                    if not isinstance(item, dict):
+                        raise ValueError("Each alert input item must be a JSON object.")
+                    alert = _normalize_to_alert(item, cached_rules)
+                    cards.append(triage_alert(alert, provider))
             except ValueError as exc:
                 self._send_json(400, {"error": str(exc)})
                 return

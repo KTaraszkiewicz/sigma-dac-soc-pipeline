@@ -265,18 +265,115 @@ def test_webhook_server_health_alert_and_error_guards(tmp_path: Path) -> None:
             except urllib.error.HTTPError as exc:
                 assert exc.code == 400
 
-            oversized_req = urllib.request.Request(
+            import http.client
+
+            conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+            conn.putrequest("POST", "/webhook/alert")
+            conn.putheader("Content-Type", "application/json")
+            conn.putheader("Content-Length", str(MAX_BODY_BYTES + 16))
+            conn.endheaders()
+            assert conn.getresponse().status == 413
+            conn.close()
+
+            # Non-dict threat/event fields must not crash the handler with AttributeError.
+            weird_req = urllib.request.Request(
                 f"http://127.0.0.1:{port}/webhook/alert",
-                data=b"x" * (MAX_BODY_BYTES + 16),
+                data=json.dumps({"threat": "not-a-dict", "event": "not-a-dict"}).encode("utf-8"),
                 headers={"Content-Type": "application/json"},
                 method="POST",
             )
-            try:
-                urllib.request.urlopen(oversized_req, timeout=5)
-                raise AssertionError("Expected HTTP 413 for oversized payload")
-            except urllib.error.HTTPError as exc:
-                assert exc.code == 413
+            with urllib.request.urlopen(weird_req, timeout=5) as resp:
+                assert resp.status == 200
         finally:
             server.shutdown()
             server.server_close()
             thread.join(timeout=5)
+
+
+def test_stage4_security_hardening_url_leak_ipv6_redos_and_cache() -> None:
+    import time
+
+    from dac_pipeline.triage_bot import _strip_url_userinfo
+
+    # 1. Internal IP inside URL must never be sent to VirusTotal
+    calls: list[str] = []
+
+    def _mock_fetcher(url: str, headers: dict[str, str], timeout: float) -> tuple[int, dict]:
+        calls.append(url)
+        return 200, {"data": {"attributes": {"last_analysis_stats": {"malicious": 1}}}}
+
+    with ThreatIntelCache(":memory:") as cache:
+        vt = VirusTotalProvider(api_key="test-key", cache=cache, fetcher=_mock_fetcher)
+        for bad_url in ("http://10.0.0.5/internal", "http://127.0.0.1./admin"):
+            ioc = ExtractedIOC(ioc_type="url", value=bad_url, source_field="url")
+            assert vt.enrich(ioc).verdict == "private"
+        assert calls == []
+
+    # 2. IPv6 URLs must not crash extract_iocs
+    ipv6_iocs = extract_iocs({"u": "http://[2001:4860:4860::8888]/x"})
+    assert any(i.ioc_type == "url" for i in ipv6_iocs)
+
+    # 3. Embedded URL credentials must be stripped before storage
+    assert _strip_url_userinfo("https://user:pass@evil.example.com:8443/path?k=v") == (
+        "https://evil.example.com:8443/path?k=v"
+    )
+
+    # 4. Domain extraction must stay linear-time on adversarial repeated tokens
+    t0 = time.perf_counter()
+    extract_iocs({"blob": "a." * 4000 + "1"})
+    assert (time.perf_counter() - t0) < 0.25
+
+    # 5. Cache TTL boundary (ttl=0 expires immediately) and case-normalized provider
+    with ThreatIntelCache(":memory:") as cache:
+        enr = ThreatIntelEnrichment(
+            ioc_type="sha256",
+            ioc_value=EICAR_SHA256,
+            verdict="malicious",
+            provider="Offline-Fixture",
+            malicious_count=1,
+            total_engines=1,
+            observed_at="2026-12-31T12:00:00Z",
+        )
+        cache.put(enr, ttl_seconds=0, now=100.0)
+        assert cache.get("sha256", EICAR_SHA256, "offline-fixture", now=100.0) is None
+        cache.put(enr, ttl_seconds=60, now=100.0)
+        hit = cache.get("SHA256", EICAR_SHA256.upper(), "offline-fixture", now=110.0)
+        assert hit is not None and hit.cached is True
+
+    # 6. Array-valued ECS threat.technique.id and unknown URL cache key normalization
+    with ThreatIntelCache(":memory:") as cache:
+        cards = triage_events(
+            {"threat": {"technique": {"id": ["T1498"]}}, "event": {"action": "burst"}},
+            provider=OfflineFixtureProvider(TI_FIXTURES, cache=cache),
+            rules_dir=RULES_DIR,
+        )
+        assert cards[0].mitre_techniques == ["T1498"]
+
+    # 7. Failed-only VT stats must resolve to unknown, not clean, and cache 404 under normalized domain key
+    url_calls: list[str] = []
+
+    def _stats_fetcher(url: str, headers: dict[str, str], timeout: float) -> tuple[int, dict]:
+        url_calls.append(url)
+        if "absent.example.invalid" in url:
+            return 404, {}
+        return 200, {"data": {"attributes": {"last_analysis_stats": {"failure": 2, "timeout": 1}}}}
+
+    with ThreatIntelCache(":memory:") as cache:
+        vt2 = VirusTotalProvider(api_key="test-key", cache=cache, fetcher=_stats_fetcher)
+        assert (
+            vt2.enrich(
+                ExtractedIOC(ioc_type="url", value="https://absent.example.invalid/p", source_field="u")
+            ).verdict
+            == "unknown"
+        )
+        cached_dom = vt2.enrich(
+            ExtractedIOC(ioc_type="domain", value="absent.example.invalid", source_field="d")
+        )
+        assert cached_dom.cached is True
+        assert len(url_calls) == 1
+
+        fail_only = vt2.enrich(
+            ExtractedIOC(ioc_type="domain", value="inconclusive.example.invalid", source_field="d")
+        )
+        assert fail_only.verdict == "unknown"
+

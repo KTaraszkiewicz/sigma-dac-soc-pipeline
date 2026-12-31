@@ -22,9 +22,16 @@ detection:
     TargetImage|endswith: '\lsass.exe'
     GrantedAccess:
       - '0x1010'
+      - '0x001010'
+      - '0x1038'
       - '0x1410'
       - '0x1438'
       - '0x143a'
+      - '0x143f'
+      - '0x1f0fff'
+      - '0x1f1fff'
+      - '0x1f2fff'
+      - '0x1f3fff'
       - '0x1fffff'
   filter_exact_system_binaries:
     SourceImage:

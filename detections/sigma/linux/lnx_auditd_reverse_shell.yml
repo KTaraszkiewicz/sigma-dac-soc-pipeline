@@ -24,16 +24,20 @@ detection:
       - '/dev/tcp/'
       - '/dev/udp/'
   selection_nc_exec:
-    proctitle|re: '(?i)(?:^|\s)(?:nc|ncat|netcat)\s+(?:.*\s)?-[a-z]*e(?:\s|$)'
+    proctitle|re: '(?:^|[ /])(?:nc|ncat|netcat) +(?:[^|;&]* )?(?:-[a-z]*[ec]|--exec)(?:[ /=]|$)'
   selection_mkfifo:
-    proctitle|contains|all:
+    proctitle|contains:
       - 'mkfifo'
-      - 'sh'
+    proctitle|re: '(?:^|[ /])(?:sh|bash|dash|zsh)(?: |$)'
   selection_pty_spawn:
     proctitle|contains:
       - 'pty.spawn'
+  selection_python_sock:
+    proctitle|contains|all:
+      - 'socket'
+      - 'subprocess'
   selection_socat_exec:
-    proctitle|re: '(?i)(?:^|\s)socat\s+.*(?:exec:|system:)'
+    proctitle|re: '(?:^|[ /])socat +[^|;&]*(?:exec:|system:)'
   condition: 1 of selection_*
 falsepositives:
   - Authorized red-team exercises or penetration tests

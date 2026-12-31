@@ -22,19 +22,30 @@ detection:
     - Image|endswith: '\schtasks.exe'
     - OriginalFileName: 'schtasks.exe'
   selection_create:
-    CommandLine|re: '(?i)(?:^|\s)[/-]create(?:\s|$)'
+    CommandLine|re: '(?:^| )["'']?[/-](?:create|change)["'']?(?: |$)'
   selection_suspicious_target:
     CommandLine|contains:
       - '\Users\Public\'
       - '\AppData\'
       - '\Temp\'
+      - '\ProgramData\'
       - 'powershell'
       - 'cmd.exe'
+      - 'cmd /c'
       - 'mshta'
       - 'rundll32'
+      - 'wscript'
+      - 'cscript'
   filter_os_maintenance:
-    CommandLine|re: '(?i)(?:^|\s)[/-]tr\s+["'']?C:\\Windows\\System32\\(?:cleanmgr|defrag|CompatTelRunner|UsoClient)\.exe(?:\s|["'']|$)'
-  condition: selection_img and selection_create and selection_suspicious_target and not filter_os_maintenance
+    CommandLine|re: '(?:^| )[/-]tr +["'']?C:\\Windows\\System32\\(?:cleanmgr|defrag|CompatTelRunner|UsoClient)\.exe(?: |["'']|$)'
+  filter_chaining:
+    CommandLine|contains:
+      - '&'
+      - '|'
+      - ';'
+      - '<'
+      - '>'
+  condition: selection_img and selection_create and selection_suspicious_target and not (filter_os_maintenance and not filter_chaining)
 falsepositives:
   - Software installers creating update tasks executing helpers under AppData
   - Authorized administrative automation scripts running PowerShell via Task Scheduler

@@ -92,10 +92,15 @@ All published host ports bind strictly to `127.0.0.1`:
 
 ```bash
 docker compose -f lab/docker-compose.yml up -d
+# Demonstrates bulk telemetry ingestion into OpenSearch indices
 python lab/replay_logs.py --opensearch-url http://127.0.0.1:9200
 
 # Optional: include the non-root SOAR triage webhook container
 docker compose -f lab/docker-compose.yml --profile soar up -d
+# Test webhook triage directly (OpenSearch Alerting monitors are configured separately in Dashboards)
+curl -X POST http://127.0.0.1:8080/webhook/alert \
+  -H "Content-Type: application/json" \
+  -d @detections/tests/fixtures/net_xdp_l2_guard_ddos_autoban/positive.json
 ```
 
 ---

@@ -164,23 +164,23 @@ def validate_rule_dict(
                 seen_ids[rule_id.lower()] = path_str
 
     level = rule.get("level")
-    if isinstance(level, str) and level.lower() not in VALID_LEVELS:
+    if not isinstance(level, str) or level.lower() not in VALID_LEVELS:
         issues.append(
             RuleValidationIssue(
                 rule_path=path_str,
                 code="INVALID_LEVEL",
-                message=f"Invalid level '{level}'. Expected one of {sorted(VALID_LEVELS)}.",
+                message=f"Invalid level {level!r}. Expected one of {sorted(VALID_LEVELS)}.",
                 field="level",
             )
         )
 
     status = rule.get("status")
-    if isinstance(status, str) and status.lower() not in VALID_STATUSES:
+    if not isinstance(status, str) or status.lower() not in VALID_STATUSES:
         issues.append(
             RuleValidationIssue(
                 rule_path=path_str,
                 code="INVALID_STATUS",
-                message=f"Invalid status '{status}'. Expected one of {sorted(VALID_STATUSES)}.",
+                message=f"Invalid status {status!r}. Expected one of {sorted(VALID_STATUSES)}.",
                 field="status",
             )
         )
@@ -211,14 +211,16 @@ def validate_rule_dict(
         )
 
     falsepositives = rule.get("falsepositives")
-    if not isinstance(falsepositives, list) or len(falsepositives) == 0:
+    if not isinstance(falsepositives, list) or not any(
+        isinstance(item, str) and item.strip() for item in falsepositives
+    ):
         issues.append(
             RuleValidationIssue(
                 rule_path=path_str,
                 code="EMPTY_FALSEPOSITIVES",
                 message=(
-                    "Field 'falsepositives' must be a non-empty list documenting "
-                    "expected benign triggers."
+                    "Field 'falsepositives' must be a non-empty list of strings "
+                    "documenting expected benign triggers."
                 ),
                 field="falsepositives",
             )

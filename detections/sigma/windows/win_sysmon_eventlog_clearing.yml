@@ -22,20 +22,33 @@ detection:
     - Image|endswith: '\wevtutil.exe'
     - OriginalFileName: 'wevtutil.exe'
   selection_wevtutil_cmd:
-    CommandLine|re: '(?i)(?:^|\s)(?:cl|clear-log)(?:\s|$)'
+    CommandLine|re: '(?:^| )["'']?(?:cl|clear-log)["'']? +[A-Za-z0-9_-]+'
+  selection_wevtutil_disable:
+    CommandLine|contains|all:
+      - 'sl '
+      - '/e:false'
   selection_powershell_img:
     - Image|endswith:
         - '\powershell.exe'
         - '\pwsh.exe'
+        - '\powershell_ise.exe'
     - OriginalFileName:
         - 'PowerShell.EXE'
         - 'pwsh.dll'
+        - 'PowerShell_ISE.EXE'
   selection_powershell_cmd:
     CommandLine|contains:
       - 'Clear-EventLog'
       - 'Remove-EventLog'
-      - 'GlobalSession.ClearLog'
-  condition: (selection_wevtutil_img and selection_wevtutil_cmd) or (selection_powershell_img and selection_powershell_cmd)
+  selection_dotnet_clear:
+    CommandLine|contains|all:
+      - 'EventLogSession'
+      - 'ClearLog('
+  selection_evtx_delete:
+    CommandLine|contains|all:
+      - 'Remove-Item'
+      - 'winevt\Logs\'
+  condition: (selection_wevtutil_img and (selection_wevtutil_cmd or selection_wevtutil_disable)) or (selection_powershell_img and (selection_powershell_cmd or selection_dotnet_clear or selection_evtx_delete))
 falsepositives:
   - Authorized log rotation or forensic lab teardown scripts
 level: high

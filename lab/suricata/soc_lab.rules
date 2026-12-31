@@ -1,8 +1,8 @@
 # Complementary Suricata 7 IDS rules for sigma-dac-soc-pipeline lab
 # Custom local SID range: 9100001-9100099
 
-alert tcp any any -> any any (msg:"SOC Lab Reverse Shell Indicator via Interactive Shell Banner"; flow:established,to_client; content:"/bin/"; nocase; content:"sh"; distance:0; within:12; classtype:trojan-activity; metadata:mitre_tactic execution, mitre_technique T1059.004; sid:9100001; rev:1;)
+alert tcp any any -> any any (msg:"SOC Lab Reverse Shell Indicator via Interactive Shell Banner"; flow:established,to_server; content:"/bin/"; nocase; content:"sh"; distance:0; within:12; classtype:trojan-activity; metadata:mitre_tactic execution, mitre_technique T1059.004; sid:9100001; rev:2;)
 
-alert tcp any any -> any 445 (msg:"SOC Lab Suspicious SMB Administrative Share PSEXESVC Access"; flow:established,to_server; content:"PSEXESVC"; nocase; classtype:attempted-admin; metadata:mitre_tactic lateral_movement, mitre_technique T1021.002; sid:9100002; rev:1;)
+alert tcp any any -> any 445 (msg:"SOC Lab Suspicious SMB Administrative Share PSEXESVC Access"; flow:established,to_server; content:"|50 00 53 00 45 00 58 00 45 00 53 00 56 00 43 00|"; nocase; classtype:attempted-admin; metadata:mitre_tactic lateral_movement, mitre_technique T1021.002; sid:9100002; rev:2;)
 
 alert tcp any any -> any any (msg:"SOC Lab High-Rate TCP SYN Flood Telemetry"; flags:S,12; threshold:type both, track by_src, count 1000, seconds 1; classtype:attempted-dos; metadata:mitre_tactic impact, mitre_technique T1498; sid:9100003; rev:1;)

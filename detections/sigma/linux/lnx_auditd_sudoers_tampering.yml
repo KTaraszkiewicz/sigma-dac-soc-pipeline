@@ -25,12 +25,16 @@ detection:
     proctitle|contains:
       - '/etc/sudoers'
   selection_nopasswd:
-    proctitle|re: '(?i)NOPASSWD\s*:\s*ALL'
+    proctitle|re: 'NOPASSWD *:'
+  selection_env_hijack:
+    proctitle|contains:
+      - 'EDITOR='
+      - 'VISUAL='
   filter_visudo_exe:
     exe:
       - '/usr/sbin/visudo'
       - '/usr/bin/visudo'
-  condition: (selection_sudoers_path or selection_sudoers_cmd or selection_nopasswd) and not filter_visudo_exe
+  condition: ((selection_sudoers_path or selection_sudoers_cmd) and not filter_visudo_exe) or selection_nopasswd or selection_env_hijack
 falsepositives:
   - Automated infrastructure provisioning tools deploying validated sudoers drop-ins
   - Package installation scripts configuring restricted service account rules

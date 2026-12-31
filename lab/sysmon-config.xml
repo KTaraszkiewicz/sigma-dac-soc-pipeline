@@ -6,10 +6,17 @@
     <RuleGroup name="ProcessCreate_SOC_Lab" groupRelation="or">
       <ProcessCreate onmatch="include">
         <Image condition="end with">\powershell.exe</Image>
+        <Image condition="end with">\powershell_ise.exe</Image>
         <Image condition="end with">\pwsh.exe</Image>
+        <Image condition="end with">\cmd.exe</Image>
         <Image condition="end with">\schtasks.exe</Image>
         <Image condition="end with">\wevtutil.exe</Image>
+        <Image condition="end with">\cscript.exe</Image>
+        <Image condition="end with">\wscript.exe</Image>
+        <Image condition="end with">\mshta.exe</Image>
+        <Image condition="end with">\rundll32.exe</Image>
         <OriginalFileName condition="is">PowerShell.EXE</OriginalFileName>
+        <OriginalFileName condition="is">PowerShell_ISE.EXE</OriginalFileName>
         <OriginalFileName condition="is">pwsh.dll</OriginalFileName>
         <OriginalFileName condition="is">schtasks.exe</OriginalFileName>
         <OriginalFileName condition="is">wevtutil.exe</OriginalFileName>
@@ -35,6 +42,7 @@
       <ProcessAccess onmatch="exclude">
         <SourceImage condition="is">C:\Windows\System32\csrss.exe</SourceImage>
         <SourceImage condition="is">C:\Windows\System32\wininit.exe</SourceImage>
+        <SourceImage condition="is">C:\Windows\System32\lsass.exe</SourceImage>
       </ProcessAccess>
     </RuleGroup>
 
@@ -42,8 +50,10 @@
     <RuleGroup name="FileCreate_SOC_Lab" groupRelation="or">
       <FileCreate onmatch="include">
         <TargetFilename condition="contains">\Users\Public\</TargetFilename>
+        <TargetFilename condition="contains">\AppData\</TargetFilename>
         <TargetFilename condition="contains">\Temp\</TargetFilename>
         <TargetFilename condition="end with">.ps1</TargetFilename>
+        <TargetFilename condition="end with">.bat</TargetFilename>
         <TargetFilename condition="end with">.hta</TargetFilename>
       </FileCreate>
     </RuleGroup>

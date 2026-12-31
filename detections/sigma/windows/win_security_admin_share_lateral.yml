@@ -18,29 +18,43 @@ logsource:
   product: windows
   service: security
 detection:
-  selection_event:
-    EventID:
-      - 5140
-      - 5145
+  selection_5145:
+    EventID: 5145
     ShareName|endswith:
       - '\ADMIN$'
+      - '\ADMIN$\'
       - '\C$'
+      - '\C$\'
       - '\IPC$'
+      - '\IPC$\'
     RelativeTargetName|contains:
       - 'PSEXESVC'
       - '.exe'
+      - '.dll'
       - '.bat'
       - '.ps1'
+      - '.vbs'
+      - '.hta'
+      - '.msi'
+  selection_5140_admin:
+    EventID: 5140
+    ShareName|endswith:
+      - '\ADMIN$'
+      - '\ADMIN$\'
+      - '\C$'
+      - '\C$\'
+      - '\IPC$'
+      - '\IPC$\'
   filter_loopback:
     IpAddress:
       - '127.0.0.1'
       - '::1'
       - '-'
   filter_backup_accounts:
-    SubjectUserName|endswith:
+    SubjectUserName:
       - 'svc_backup'
       - 'svc-backup'
-  condition: selection_event and not filter_loopback and not filter_backup_accounts
+  condition: (selection_5145 or selection_5140_admin) and not filter_loopback and not filter_backup_accounts
 falsepositives:
   - Enterprise patch management or SCCM/MECM software distribution over ADMIN$
   - Remote IT helpdesk troubleshooting using signed administrative tools
